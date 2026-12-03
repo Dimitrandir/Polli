@@ -117,6 +117,24 @@ class ImportSiteContentTests(TestCase):
         self.assertEqual([s["name"] for s in team], ["Павлинка Ботева", "Радослав Матев", "Бела Тодорова"])
         self.assertIn("/media/specialists/", team[0]["photo"])
 
+    def test_covers_on_the_old_site_move_to_local_copies_on_rerun(self):
+        self.run_import()
+        slug = "8-ekspertni-nachina-za-zashtita-na-kosata-ot-presa-masha-seshoar"
+        article = Article.objects.get(slug=slug)
+        self.assertTrue(article.cover_image_url.startswith("/articles/"))
+        self.assertFalse(Article.objects.filter(cover_image_url__contains="sisesthetics.com").exists())
+
+        # A database filled before the copies existed still points to the old site.
+        old_cover = "https://sisesthetics.com/wp-content/uploads/2025/09/poli-boteva-blog-images-12.09-3.jpg"
+        Article.objects.filter(slug=slug).update(cover_image_url=old_cover)
+        Article.objects.filter(slug="как-да-обичаме-косата-си-правилно").update(cover_image_url="/media/moya.jpg")
+        self.run_import()
+        self.assertEqual(Article.objects.get(slug=slug).cover_image_url, article.cover_image_url)
+        # A cover chosen in the admin stays.
+        self.assertEqual(
+            Article.objects.get(slug="как-да-обичаме-косата-си-правилно").cover_image_url, "/media/moya.jpg"
+        )
+
     def test_full_text_from_the_author_replaces_the_summary_on_rerun(self):
         self.run_import()
         # An article marked "sync" follows its file: the server picks up the full text without --overwrite.

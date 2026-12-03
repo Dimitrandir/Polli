@@ -67,4 +67,22 @@ describe("Markdown", () => {
     render(<Markdown source="Вижте <https://www.cpdp.bg/>" />);
     expect(screen.getByRole("link", { name: "https://www.cpdp.bg/" })).toHaveAttribute("href", "https://www.cpdp.bg/");
   });
+
+  it("shows the site's own images and nothing from other hosts", () => {
+    const { container } = render(
+      <Markdown
+        source={[
+          "Текст",
+          "![Бохо вълни](/photos/looks/boho.jpg)",
+          "![чужда](https://example.com/x.jpg)",
+          "![без протокол](//example.com/x.jpg)",
+        ].join("\n\n")}
+      />,
+    );
+    const images = container.querySelectorAll("img");
+    expect(images).toHaveLength(1);
+    expect(images[0]).toHaveAttribute("src", "/photos/looks/boho.jpg");
+    expect(images[0]).toHaveAttribute("alt", "Бохо вълни");
+    expect(container.querySelector("figure")).not.toBeNull();
+  });
 });
