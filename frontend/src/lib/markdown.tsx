@@ -1,5 +1,5 @@
 // A small Markdown renderer for the salon's articles and pages. It covers what that content uses
-// (headings, paragraphs, lists, quotes, rules, bold, italic, links) and builds React elements,
+// (headings, paragraphs, lists, quotes, rules, images, bold, italic, links) and builds React elements,
 // so no raw HTML from the content ever reaches the page.
 
 import Link from "next/link";
@@ -81,11 +81,14 @@ const RULE = /^(\*\s*\*\s*\*|-\s*-\s*-|_\s*_\s*_)[*\-_\s]*$/;
 const QUOTE = /^>\s?/;
 const BULLET = /^[*-]\s+/;
 const NUMBERED = /^(\d+)\.\s+/;
+// An image on a line of its own. Only the site's own files (a path from /) are shown, never other hosts.
+const IMAGE = /^!\[([^\]]*)\]\((\/(?![/\\])[^)\s]*)\)\s*$/;
 
 function startsBlock(line: string): boolean {
   return (
     HEADING.test(line) ||
     RULE.test(line) ||
+    IMAGE.test(line) ||
     QUOTE.test(line) ||
     BULLET.test(line) ||
     NUMBERED.test(line)
@@ -116,6 +119,16 @@ export function renderMarkdown(source: string): ReactNode[] {
       const level = Math.min(Math.max(heading[1].length, 2), 4);
       const Tag = `h${level}` as "h2" | "h3" | "h4";
       blocks.push(<Tag key={key}>{renderInline(heading[2].trim(), key)}</Tag>);
+      i++;
+    } else if (IMAGE.test(line)) {
+      const [, alt, src] = line.match(IMAGE)!;
+      blocks.push(
+        <figure key={key}>
+          {/* Article photos have different sizes, so a plain img keeps their own proportions. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt={alt} loading="lazy" />
+        </figure>,
+      );
       i++;
     } else if (RULE.test(line)) {
       blocks.push(<hr key={key} />);

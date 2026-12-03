@@ -1,11 +1,13 @@
 "use client";
 
 import { CalendarPlus } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
 import type { Category, Service } from "@/lib/api";
 import { formatDuration, formatPrice } from "@/lib/format";
+import { groupPhoto } from "@/lib/photos";
 import { type MenuItem, searchMenu, serviceLabel, toggleId } from "@/lib/services";
 
 import { Collapsible } from "../ui/Collapsible";
@@ -55,24 +57,38 @@ export function ServicesCatalog({ categories }: { categories: Category[] }) {
                   onToggle={() => setOpenIds((ids) => toggleId(ids, group.id))}
                   className="rounded-[2rem] bg-surface/70 p-6 ring-1 ring-line sm:p-8"
                   header={
-                    <>
-                      <span className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                        <span className="font-display text-3xl font-semibold text-ink">
-                          {group.name}
-                          <span className="ml-2 align-middle font-sans text-sm font-medium text-ink-soft">
-                            {items.length}
-                          </span>
-                        </span>
-                        <span className="text-sm text-ink-soft">
-                          от <span className="font-semibold text-ink">{formatPrice(lowestPrice(items))}</span>
-                        </span>
-                      </span>
-                      {group.description && !searching && (
-                        <span className="mt-3 block whitespace-pre-line leading-relaxed text-ink-soft">
-                          {group.description}
+                    <span className="flex items-start gap-4 sm:gap-6">
+                      {groupPhoto(group.name) && (
+                        <span className="relative size-16 shrink-0 overflow-hidden rounded-2xl bg-surface-2 ring-1 ring-line sm:size-24">
+                          <Image
+                            src={groupPhoto(group.name)!}
+                            alt=""
+                            fill
+                            unoptimized
+                            sizes="96px"
+                            className="object-cover"
+                          />
                         </span>
                       )}
-                    </>
+                      <span className="block min-w-0 flex-1">
+                        <span className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                          <span className="font-display text-3xl font-semibold text-ink">
+                            {group.name}
+                            <span className="ml-2 align-middle font-sans text-sm font-medium text-ink-soft">
+                              {items.length}
+                            </span>
+                          </span>
+                          <span className="text-sm text-ink-soft">
+                            от <span className="font-semibold text-ink">{formatPrice(lowestPrice(items))}</span>
+                          </span>
+                        </span>
+                        {group.description && !searching && (
+                          <span className="mt-3 block whitespace-pre-line leading-relaxed text-ink-soft">
+                            {group.description}
+                          </span>
+                        )}
+                      </span>
+                    </span>
                   }
                 >
                   <ul className="mt-6 divide-y divide-line">

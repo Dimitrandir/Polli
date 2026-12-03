@@ -194,6 +194,17 @@ body {
   line-height: 1.5;
   color: var(--ink);
 }
+.prose-salon figure {
+  margin: 2rem 0;
+}
+.prose-salon figure img {
+  display: block;
+  width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+  border-radius: 1.5rem;
+  background: var(--surface-2);
+}
 .prose-salon hr {
   border: 0;
   border-top: 1px solid var(--line);

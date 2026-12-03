@@ -16,6 +16,7 @@ from apps.staff.models import Specialist, SpecialistService, WorkingHours
 
 DEFAULT_DATA_DIR = Path(settings.BASE_DIR) / "data" / "old-site"
 DEFAULT_MEDIA_DIR = Path(settings.BASE_DIR) / "data" / "press"
+OLD_SITE_UPLOADS = "https://sisesthetics.com/wp-content/uploads/"
 MEDIA_TEXT_FIELDS = ["url", "summary", "cover_image_url", "article"]
 
 
@@ -179,6 +180,17 @@ class Command(BaseCommand):
                 "source_url": meta["source_url"],
             }
             article = self.upsert(Article, {"slug": meta["slug"]}, values)
+            # Covers that still point to the old site move to the copies served by the new one, even without
+            # --overwrite: the old site may go away. A cover chosen in the admin is left alone.
+            if (
+                not self.overwrite
+                and article.cover_image_url.startswith(OLD_SITE_UPLOADS)
+                and values["cover_image_url"].startswith("/")
+            ):
+                article.cover_image_url = values["cover_image_url"]
+                article.save(update_fields=["cover_image_url"])
+                label = str(Article._meta.verbose_name_plural)
+                self.updated[label] = self.updated.get(label, 0) + 1
             # "sync": true in the header keeps the text in step with the file on every run, without --overwrite
             # (e.g. a summary later replaced by the full text the author sent).
             if meta.get("sync") and not self.overwrite:
