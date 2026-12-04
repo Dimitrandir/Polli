@@ -1,4 +1,4 @@
-// The salon's own photos, taken from the old site (sisesthetics.com) and served from /public.
+// The salon's own photos, from the old site (sisesthetics.com) and its Instagram, served from /public.
 // To add a photo: put it under public/photos/ and list it here. Keep files around 1400 px on the long side
 // and without EXIF data (phone photos can carry the location).
 
@@ -9,7 +9,7 @@ export const SERVICE_TILES: (Photo & { title: string })[] = [
   { title: "Подстригване", src: "/photos/salon/podstrigvane-1.jpg", alt: "Подстригване в салона" },
   { title: "Боядисване и кичури", src: "/photos/salon/boyadisvane-1.jpg", alt: "Нанасяне на боя за коса" },
   { title: "Терапии за коса", src: "/photos/salon/terapiya-3.jpg", alt: "Терапия за коса на мивката" },
-  { title: "Прически и стайлинг", src: "/photos/salon/pricheska-2.jpg", alt: "Официална прическа с аксесоар" },
+  { title: "Прически и стайлинг", src: "/photos/salon/pricheska-1.jpg", alt: "Прическа в салона" },
   { title: "Маникюр", src: "/photos/salon/manikyur-2.jpg", alt: "Маникюр в салона" },
   { title: "Педикюр", src: "/photos/salon/pedikyur-1.jpg", alt: "Педикюр в салона" },
 ];
@@ -31,7 +31,7 @@ export const MORE_LOOKS: Photo[] = [
   { src: "/photos/looks/topal-ten.jpg", alt: "Праскован и меден цвят за топъл тен" },
 ];
 
-/** Moments from the salon, shown as a strip under the gallery. */
+/** Moments from the salon. */
 export const SALON_MOMENTS: Photo[] = [
   { src: "/photos/salon/boyadisvane-2.jpg", alt: "Боядисване на корените" },
   { src: "/photos/salon/stayling-2.jpg", alt: "Къдрене с маша" },
@@ -45,8 +45,6 @@ export const POLI_PORTRAIT: Photo = {
   src: "/photos/salon/pavlinka-boteva.jpg",
   alt: "Павлинка Ботева, колорист и трихолог",
 };
-
-export const SALON_VIDEO = { src: "/video/salon.mp4", poster: "/video/salon-poster.jpg" };
 
 /** A photo for each service group on the price list, by the group's name. Groups without one show none. */
 const GROUP_PHOTOS: Record<string, string> = {
@@ -62,3 +60,38 @@ const GROUP_PHOTOS: Record<string, string> = {
 export function groupPhoto(name: string): string | null {
   return GROUP_PHOTOS[name.trim().toLowerCase()] ?? null;
 }
+
+/** Finished looks from the salon's Instagram (@sisestheticshair), picked by hand: no text, ads or videos. */
+export const INSTAGRAM_LOOKS: Photo[] = [
+  { src: "/photos/instagram/ig-01.jpg", alt: "Руса права коса до раменете" },
+  { src: "/photos/instagram/ig-02.jpg", alt: "Права коса с омбре до руси краища" },
+  { src: "/photos/instagram/ig-03.jpg", alt: "Кестеняви вълни с балеаж" },
+  { src: "/photos/instagram/ig-04.jpg", alt: "Вълни с карамелен балеаж" },
+  { src: "/photos/instagram/ig-05.jpg", alt: "Маникюр с френски връх" },
+  { src: "/photos/instagram/ig-06.jpg", alt: "Дълга права коса с меден балеаж" },
+  { src: "/photos/instagram/ig-07.jpg", alt: "Руси вълни с по-тъмен корен" },
+  { src: "/photos/instagram/ig-08.jpg", alt: "Платинено руса коса" },
+  { src: "/photos/instagram/ig-09.jpg", alt: "Карамелени вълни" },
+  { src: "/photos/instagram/ig-10.jpg", alt: "Тъмни вълни с мек балеаж" },
+  { src: "/photos/instagram/ig-11.jpg", alt: "Русо омбре" },
+  { src: "/photos/instagram/ig-12.jpg", alt: "Розово-виолетов цвят на вълни" },
+  { src: "/photos/instagram/ig-13.jpg", alt: "Златисто руси вълни" },
+  { src: "/photos/instagram/ig-14.jpg", alt: "Медено руси вълни" },
+  { src: "/photos/instagram/ig-15.jpg", alt: "Тъмна дълга коса" },
+  { src: "/photos/instagram/ig-16.jpg", alt: "Светлокестеняви вълни" },
+  { src: "/photos/instagram/ig-17.jpg", alt: "Черна коса на вълни" },
+  { src: "/photos/instagram/ig-18.jpg", alt: "Медено кестеняви вълни" },
+  { src: "/photos/instagram/ig-19.jpg", alt: "Перлено русо омбре" },
+  { src: "/photos/instagram/ig-20.jpg", alt: "Руси обемни вълни" },
+  { src: "/photos/instagram/ig-21.jpg", alt: "Тъмен корен с руси вълни" },
+  { src: "/photos/instagram/ig-22.jpg", alt: "Меден балеаж" },
+  { src: "/photos/instagram/ig-23.jpg", alt: "Златисто руси къдрици" },
+  { src: "/photos/instagram/ig-24.jpg", alt: "Махагонов цвят с обем" },
+  { src: "/photos/instagram/ig-25.jpg", alt: "Платинено руса права коса" },
+  { src: "/photos/instagram/ig-26.jpg", alt: "Тъмни къдрици" },
+  { src: "/photos/instagram/ig-27.jpg", alt: "Бежово руси вълни" },
+  { src: "/photos/instagram/ig-28.jpg", alt: "Кестеняви вълни" },
+];
+
+/** The moving strip under the gallery on the home page. */
+export const STRIP_PHOTOS: Photo[] = [...INSTAGRAM_LOOKS, ...MORE_LOOKS];

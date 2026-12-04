@@ -5,6 +5,7 @@ import {
   formatArticleDate,
   mediaPath,
   openingHoursRows,
+  openNowLabel,
 } from "./site";
 
 describe("content helpers", () => {
@@ -95,5 +96,28 @@ describe("articleFeed", () => {
       "vibes",
       "media-profit",
     ]);
+  });
+});
+
+describe("openNowLabel", () => {
+  const hours = [0, 1, 2, 3, 4]
+    .map((weekday) => ({ weekday, start_time: "10:00", end_time: "19:00" }))
+    .concat({ weekday: 5, start_time: "10:00", end_time: "17:00" });
+
+  it("tells whether the salon is open now, in Sofia time", () => {
+    // Friday 4 December 2026; Sofia is UTC+2 in winter.
+    expect(openNowLabel(hours, new Date("2026-12-04T07:00:00Z"))).toEqual({ open: false, text: "Отваря днес в 10:00" });
+    expect(openNowLabel(hours, new Date("2026-12-04T15:00:00Z"))).toEqual({ open: true, text: "Отворено до 19:00" });
+    expect(openNowLabel(hours, new Date("2026-12-04T17:20:00Z"))).toEqual({ open: false, text: "Отваря утре в 10:00" });
+    expect(openNowLabel(hours, new Date("2026-12-05T08:00:00Z"))).toEqual({ open: true, text: "Отворено до 17:00" });
+    // Saturday evening: Sunday is a day off.
+    expect(openNowLabel(hours, new Date("2026-12-05T16:00:00Z"))).toEqual({
+      open: false,
+      text: "Отваря в понеделник в 10:00",
+    });
+  });
+
+  it("says nothing without hours", () => {
+    expect(openNowLabel([])).toBeNull();
   });
 });

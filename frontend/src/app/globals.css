@@ -218,3 +218,25 @@ body {
   background: #ffffff;
   color: #171717;
 }
+
+/* The photo strip on the home page (PhotoMarquee). The track holds the photos twice, so moving it by half loops. */
+.marquee-track {
+  animation: marquee linear infinite;
+}
+/* The photos fade in and out at the edges instead of being cut off. */
+.marquee {
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+}
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-50% - 0.375rem));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
