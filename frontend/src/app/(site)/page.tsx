@@ -91,8 +91,13 @@ export default async function Home() {
             )}
           </div>
         </div>
-        <div className="mt-8 sm:mt-12">
-          <PhotoMarquee photos={STRIP_PHOTOS} size="lg" />
+        <div className="mt-6 sm:mt-10">
+          <PhotoMarquee
+            photos={STRIP_PHOTOS}
+            size="sm"
+            href={salon?.instagram || undefined}
+            label="Още снимки в Instagram – отваря се в нов прозорец"
+          />
         </div>
       </section>
 
