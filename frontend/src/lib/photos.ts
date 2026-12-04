@@ -9,7 +9,7 @@ export const SERVICE_TILES: (Photo & { title: string })[] = [
   { title: "Подстригване", src: "/photos/salon/podstrigvane-1.jpg", alt: "Подстригване в салона" },
   { title: "Боядисване и кичури", src: "/photos/salon/boyadisvane-1.jpg", alt: "Нанасяне на боя за коса" },
   { title: "Терапии за коса", src: "/photos/salon/terapiya-3.jpg", alt: "Терапия за коса на мивката" },
-  { title: "Прически и стайлинг", src: "/photos/salon/pricheska-2.jpg", alt: "Официална прическа с аксесоар" },
+  { title: "Прически и стайлинг", src: "/photos/salon/pricheska-1.jpg", alt: "Прическа в салона" },
   { title: "Маникюр", src: "/photos/salon/manikyur-2.jpg", alt: "Маникюр в салона" },
   { title: "Педикюр", src: "/photos/salon/pedikyur-1.jpg", alt: "Педикюр в салона" },
 ];
@@ -46,7 +46,7 @@ export const POLI_PORTRAIT: Photo = {
   alt: "Павлинка Ботева, колорист и трихолог",
 };
 
-export const SALON_VIDEO = { src: "/video/salon.mp4", poster: "/video/salon-poster.jpg" };
+export const HERO_PHOTO: Photo = { src: "/photos/salon/pricheska-2.jpg", alt: "Официална прическа с аксесоар в салона" };
 
 /** A photo for each service group on the price list, by the group's name. Groups without one show none. */
 const GROUP_PHOTOS: Record<string, string> = {

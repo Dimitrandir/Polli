@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { content } from "@/lib/content";
-import { LOOKS, MORE_LOOKS, POLI_PORTRAIT, SALON_MOMENTS, SALON_VIDEO, SERVICE_TILES } from "@/lib/photos";
+import { HERO_PHOTO, LOOKS, MORE_LOOKS, POLI_PORTRAIT, SALON_MOMENTS, SERVICE_TILES } from "@/lib/photos";
 
 const HIGHLIGHTS = [
   { icon: Palette, title: "Колористика", text: "Балеаж, кичури и цвят, създаден за вас от колорист с 25+ години опит." },
@@ -50,26 +50,14 @@ export default async function Home() {
           </div>
         </div>
         <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-surface-2 ring-1 ring-line shadow-[0_40px_80px_-40px_rgba(34,27,23,0.6)]">
-          {/* A still frame for people who prefer less motion; the video plays for everyone else. */}
           <Image
-            src={SALON_VIDEO.poster}
-            alt="Грижа за косата в салона"
+            src={HERO_PHOTO.src}
+            alt={HERO_PHOTO.alt}
             fill
             unoptimized
             priority
             sizes="(min-width: 768px) 40vw, 100vw"
             className="object-cover"
-          />
-          <video
-            className="absolute inset-0 size-full object-cover motion-reduce:hidden"
-            src={SALON_VIDEO.src}
-            poster={SALON_VIDEO.poster}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            aria-hidden
           />
         </div>
       </section>
