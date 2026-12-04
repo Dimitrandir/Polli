@@ -44,7 +44,7 @@ export default async function Home() {
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/rezervacia"
-                className="group inline-flex flex-1 items-center justify-center gap-3 rounded-full bg-ink px-7 py-3.5 font-semibold text-bg shadow-[0_20px_50px_-20px_rgba(34,27,23,0.7)] transition hover:bg-accent hover:text-accent-ink sm:flex-none"
+                className="group inline-flex flex-auto items-center justify-center gap-3 whitespace-nowrap rounded-full bg-ink px-6 py-3.5 font-semibold text-bg shadow-[0_20px_50px_-20px_rgba(34,27,23,0.7)] transition hover:bg-accent hover:text-accent-ink sm:flex-none"
               >
                 Запази час
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
@@ -52,7 +52,7 @@ export default async function Home() {
               {salon?.phone && (
                 <a
                   href={`tel:${salon.phone.replace(/\s/g, "")}`}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full px-7 py-3.5 font-semibold text-ink ring-1 ring-line transition hover:bg-surface-2 sm:flex-none"
+                  className="inline-flex flex-auto items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 py-3.5 font-semibold text-ink ring-1 ring-line transition hover:bg-surface-2 sm:flex-none"
                 >
                   <Phone className="size-4" />
                   Обади се
