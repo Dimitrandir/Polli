@@ -57,39 +57,41 @@ export function ServicesCatalog({ categories }: { categories: Category[] }) {
                   onToggle={() => setOpenIds((ids) => toggleId(ids, group.id))}
                   className="rounded-[2rem] bg-surface/70 p-6 ring-1 ring-line sm:p-8"
                   header={
-                    <>
-                      <span className="flex items-center gap-4 sm:gap-6">
-                        {groupPhoto(group.name) && (
-                          <span className="relative size-14 shrink-0 overflow-hidden rounded-2xl bg-surface-2 ring-1 ring-line sm:size-20">
-                            <Image
-                              src={groupPhoto(group.name)!}
-                              alt=""
-                              fill
-                              unoptimized
-                              sizes="80px"
-                              className="object-cover"
-                            />
-                          </span>
-                        )}
-                        <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                          <span className="font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl">
-                            {group.name}
-                            <span className="ml-2 align-middle font-sans text-sm font-medium text-ink-soft">
-                              {items.length}
-                            </span>
-                          </span>
-                          <span className="text-sm text-ink-soft">
-                            от <span className="font-semibold text-ink">{formatPrice(lowestPrice(items))}</span>
-                          </span>
-                        </span>
-                      </span>
-                      {/* A short teaser across the whole card; it gives way to the services once the card opens. */}
-                      {group.description && !searching && !openIds.has(group.id) && (
-                        <span className="mt-3 line-clamp-2 text-sm leading-relaxed text-ink-soft sm:line-clamp-3 sm:text-base">
-                          {group.description.replace(/\s*\n+\s*/g, " ")}
+                    <span className="flex items-center gap-4 sm:gap-6">
+                      {groupPhoto(group.name) && (
+                        <span className="relative size-14 shrink-0 overflow-hidden rounded-2xl bg-surface-2 ring-1 ring-line sm:size-20">
+                          <Image
+                            src={groupPhoto(group.name)!}
+                            alt=""
+                            fill
+                            unoptimized
+                            sizes="80px"
+                            className="object-cover"
+                          />
                         </span>
                       )}
-                    </>
+                      <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                        <span className="font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl">
+                          {group.name}
+                          <span className="ml-2 align-middle font-sans text-sm font-medium text-ink-soft">
+                            {items.length}
+                          </span>
+                        </span>
+                        <span className="text-sm text-ink-soft">
+                          от <span className="font-semibold text-ink">{formatPrice(lowestPrice(items))}</span>
+                        </span>
+                      </span>
+                    </span>
+                  }
+                  // The full description across the whole card; it gives way to the services once the card opens.
+                  below={
+                    group.description &&
+                    !searching &&
+                    !openIds.has(group.id) && (
+                      <span className="mt-4 block whitespace-pre-line text-sm leading-relaxed text-ink-soft sm:text-base">
+                        {group.description.trim()}
+                      </span>
+                    )
                   }
                 >
                   <ul className="mt-6 divide-y divide-line">
