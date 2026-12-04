@@ -240,3 +240,11 @@ body {
     animation: none;
   }
 }
+
+/* On phones and tablets the booking page has a bar along the bottom (price and "Next"). While it is shown,
+   the assistant's button moves up above it instead of covering it. */
+@media (max-width: 63.999rem) {
+  body:has([data-bottom-bar]) .assistant-fab {
+    bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}

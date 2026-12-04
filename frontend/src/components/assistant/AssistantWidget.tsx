@@ -152,7 +152,7 @@ export function AssistantWidget() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
             onClick={() => setOpen(true)}
-            className="fixed right-4 bottom-4 z-40 flex items-center gap-2 rounded-full bg-ink py-3 pr-5 pl-4 text-sm font-semibold text-bg shadow-[0_18px_40px_-14px_rgba(34,27,23,0.7)] transition hover:bg-accent hover:text-accent-ink sm:right-6 sm:bottom-6"
+            className="assistant-fab fixed right-4 bottom-4 z-40 flex items-center gap-2 rounded-full bg-ink py-3 pr-5 pl-4 text-sm font-semibold text-bg shadow-[0_18px_40px_-14px_rgba(34,27,23,0.7)] transition hover:bg-accent hover:text-accent-ink sm:right-6 sm:bottom-6"
           >
             <MessageCircleHeart className="size-5" />
             Попитайте ни

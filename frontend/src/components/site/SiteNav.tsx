@@ -12,7 +12,7 @@ export const NAV = [
 export const PRODUCTS_LINK = { href: "https://innata-bg.com", label: "Продукти" };
 
 const ITEM =
-  "whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold text-ink-soft transition hover:bg-surface-2 hover:text-ink";
+  "whitespace-nowrap rounded-full px-1.5 py-2 text-[13px] font-semibold sm:px-3 sm:text-sm text-ink-soft transition hover:bg-surface-2 hover:text-ink";
 
 export function SiteNav({ className }: { className?: string }) {
   return (
