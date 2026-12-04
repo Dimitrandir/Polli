@@ -28,7 +28,7 @@ export default function SiteLayout({ children }: Readonly<{ children: React.Reac
             </Link>
           </div>
         </div>
-        <SiteNav className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-2 pb-2 md:hidden" />
+        <SiteNav className="mx-auto flex max-w-7xl justify-between overflow-x-auto px-2 pb-2 sm:justify-start sm:gap-1 md:hidden" />
       </header>
       {children}
       <SiteFooter />

@@ -126,6 +126,7 @@ export function MobileBar({ state, onNext }: Omit<Props, "dispatch">) {
     <motion.div
       initial={{ y: 100 }}
       animate={{ y: 0 }}
+      data-bottom-bar
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/90 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl lg:hidden"
     >
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
