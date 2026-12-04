@@ -4,7 +4,7 @@ import { content } from "@/lib/content";
 import { openingHoursRows } from "@/lib/site";
 
 import { Logo } from "./Logo";
-import { NAV } from "./SiteNav";
+import { NAV, PRODUCTS_LINK } from "./SiteNav";
 
 export async function SiteFooter() {
   const salon = await content.salon();
@@ -50,6 +50,9 @@ export async function SiteFooter() {
               {label}
             </Link>
           ))}
+          <a href={PRODUCTS_LINK.href} target="_blank" rel="noopener noreferrer" className="hover:text-ink">
+            {PRODUCTS_LINK.label} INNATA
+          </a>
           <Link href="/obshti-usloviya" className="hover:text-ink">
             Общи условия
           </Link>

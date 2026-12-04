@@ -3,7 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { content } from "@/lib/content";
-import { HERO_PHOTO, LOOKS, MORE_LOOKS, POLI_PORTRAIT, SALON_MOMENTS, SERVICE_TILES } from "@/lib/photos";
+import { PhotoMarquee } from "@/components/site/PhotoMarquee";
+import { LOOKS, pickHeroPhoto, POLI_PORTRAIT, SERVICE_TILES, STRIP_PHOTOS } from "@/lib/photos";
 
 const HIGHLIGHTS = [
   { icon: Palette, title: "Колористика", text: "Балеаж, кичури и цвят, създаден за вас от колорист с 25+ години опит." },
@@ -22,6 +23,8 @@ function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
 
 export default async function Home() {
   const salon = await content.salon();
+  // The page is drawn for every visit (it reads the salon's contacts), so each visit gets its own photo.
+  const hero = pickHeroPhoto();
   return (
     <main className="mx-auto max-w-7xl px-4 sm:px-8">
       <section className="grid items-center gap-10 py-14 sm:py-20 md:min-h-[78dvh] md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-14">
@@ -51,8 +54,8 @@ export default async function Home() {
         </div>
         <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-surface-2 ring-1 ring-line shadow-[0_40px_80px_-40px_rgba(34,27,23,0.6)]">
           <Image
-            src={HERO_PHOTO.src}
-            alt={HERO_PHOTO.alt}
+            src={hero.src}
+            alt={hero.alt}
             fill
             unoptimized
             priority
@@ -172,15 +175,8 @@ export default async function Home() {
             </div>
           ))}
         </div>
-        <div className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:-mx-8 sm:mt-4 sm:gap-4 sm:px-8">
-          {[...MORE_LOOKS, ...SALON_MOMENTS].map((photo) => (
-            <div
-              key={photo.src}
-              className="relative aspect-[3/4] w-40 shrink-0 snap-start overflow-hidden rounded-[1.5rem] bg-surface-2 ring-1 ring-line sm:w-56"
-            >
-              <Image src={photo.src} alt={photo.alt} fill unoptimized sizes="224px" className="object-cover" />
-            </div>
-          ))}
+        <div className="mt-3 sm:mt-4">
+          <PhotoMarquee photos={STRIP_PHOTOS} />
         </div>
       </section>
     </main>
