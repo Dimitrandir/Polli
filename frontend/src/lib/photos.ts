@@ -46,18 +46,6 @@ export const POLI_PORTRAIT: Photo = {
   alt: "Павлинка Ботева, колорист и трихолог",
 };
 
-/** The large photo at the top of the home page; one is picked at random on every visit. */
-export const HERO_PHOTOS: Photo[] = [
-  { src: "/photos/salon/pricheska-2.jpg", alt: "Официална прическа с аксесоар в салона" },
-  { src: "/photos/instagram/hero/ig-08.jpg", alt: "Платинено руса коса" },
-  { src: "/photos/instagram/hero/ig-13.jpg", alt: "Златисто руси вълни" },
-  { src: "/photos/instagram/hero/ig-16.jpg", alt: "Светлокестеняви вълни" },
-  { src: "/photos/instagram/hero/ig-17.jpg", alt: "Черна коса на вълни" },
-  { src: "/photos/instagram/hero/ig-18.jpg", alt: "Медено кестеняви вълни" },
-  { src: "/photos/instagram/hero/ig-23.jpg", alt: "Златисто руси къдрици" },
-  { src: "/photos/instagram/hero/ig-28.jpg", alt: "Кестеняви вълни" },
-];
-
 /** A photo for each service group on the price list, by the group's name. Groups without one show none. */
 const GROUP_PHOTOS: Record<string, string> = {
   "подстригване и прически": "/photos/salon/podstrigvane-1.jpg",
@@ -107,8 +95,3 @@ export const INSTAGRAM_LOOKS: Photo[] = [
 
 /** The moving strip under the gallery on the home page. */
 export const STRIP_PHOTOS: Photo[] = [...INSTAGRAM_LOOKS, ...MORE_LOOKS];
-
-/** One of the hero photos, picked at random. */
-export function pickHeroPhoto(random: () => number = Math.random): Photo {
-  return HERO_PHOTOS[Math.floor(random() * HERO_PHOTOS.length)] ?? HERO_PHOTOS[0];
-}

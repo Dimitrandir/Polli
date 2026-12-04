@@ -223,6 +223,10 @@ body {
 .marquee-track {
   animation: marquee linear infinite;
 }
+/* The photos fade in and out at the edges instead of being cut off. */
+.marquee {
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+}
 @keyframes marquee {
   from {
     transform: translateX(0);

@@ -1,10 +1,11 @@
-import { ArrowRight, ArrowUpRight, Leaf, Palette, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Leaf, MapPin, Palette, Phone, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
 import { content } from "@/lib/content";
 import { PhotoMarquee } from "@/components/site/PhotoMarquee";
-import { LOOKS, pickHeroPhoto, POLI_PORTRAIT, SERVICE_TILES, STRIP_PHOTOS } from "@/lib/photos";
+import { LOOKS, POLI_PORTRAIT, SERVICE_TILES, STRIP_PHOTOS } from "@/lib/photos";
+import { openNowLabel } from "@/lib/site";
 
 const HIGHLIGHTS = [
   { icon: Palette, title: "Колористика", text: "Балеаж, кичури и цвят, създаден за вас от колорист с 25+ години опит." },
@@ -23,45 +24,75 @@ function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
 
 export default async function Home() {
   const salon = await content.salon();
-  // The page is drawn for every visit (it reads the salon's contacts), so each visit gets its own photo.
-  const hero = pickHeroPhoto();
+  const openNow = salon ? openNowLabel(salon.opening_hours) : null;
   return (
     <main className="mx-auto max-w-7xl px-4 sm:px-8">
-      <section className="grid items-center gap-10 py-14 sm:py-20 md:min-h-[78dvh] md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-14">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.35em] text-accent">Салон за красота · София</p>
-          <h1 className="mt-6 max-w-4xl font-display text-6xl font-semibold leading-[0.95] text-ink sm:text-8xl">
-            Красотата е в <em className="text-accent">детайла</em>.
-          </h1>
-          <p className="mt-8 max-w-xl text-lg leading-relaxed text-ink-soft">
-            Изберете услуга, специалист и удобен час – резервацията отнема по-малко от минута.
-          </p>
-          <div className="mt-10 flex flex-wrap gap-4">
-            <Link
-              href="/rezervacia"
-              className="group inline-flex items-center gap-3 rounded-full bg-ink px-8 py-4 font-semibold text-bg shadow-[0_20px_50px_-20px_rgba(34,27,23,0.7)] transition hover:bg-accent hover:text-accent-ink"
-            >
-              Запази час
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-            </Link>
-            <Link
-              href="/uslugi"
-              className="inline-flex items-center gap-3 rounded-full px-8 py-4 font-semibold text-ink ring-1 ring-line transition hover:bg-surface-2"
-            >
-              Услуги и цени
-            </Link>
+      {/* The first screen: what the salon is, how to book or call, whether it is open, and its work. */}
+      <section className="pb-14 pt-8 sm:pb-20 sm:pt-16">
+        <p className="text-xs font-semibold uppercase tracking-[0.35em] text-accent">Салон за красота · София</p>
+        <div className="mt-4 grid gap-6 md:mt-6 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-end md:gap-14">
+          <div>
+            <h1 className="max-w-4xl font-display text-5xl font-semibold leading-[0.95] text-ink sm:text-7xl lg:text-8xl">
+              Красотата е в <em className="text-accent">детайла</em>.
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-soft sm:mt-6 sm:text-lg">
+              Колористика, трихология и маникюр. Изберете услуга, специалист и удобен час – резервацията отнема по-малко
+              от минута.
+            </p>
+          </div>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/rezervacia"
+                className="group inline-flex flex-1 items-center justify-center gap-3 rounded-full bg-ink px-7 py-3.5 font-semibold text-bg shadow-[0_20px_50px_-20px_rgba(34,27,23,0.7)] transition hover:bg-accent hover:text-accent-ink sm:flex-none"
+              >
+                Запази час
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+              </Link>
+              {salon?.phone && (
+                <a
+                  href={`tel:${salon.phone.replace(/\s/g, "")}`}
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-full px-7 py-3.5 font-semibold text-ink ring-1 ring-line transition hover:bg-surface-2 sm:flex-none"
+                >
+                  <Phone className="size-4" />
+                  Обади се
+                </a>
+              )}
+            </div>
+            {salon && (
+              <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-soft">
+                {openNow && (
+                  <li className="inline-flex items-center gap-2">
+                    <span
+                      aria-hidden
+                      className={`size-2 rounded-full ${openNow.open ? "bg-success" : "bg-ink-soft/50"}`}
+                    />
+                    <span className={openNow.open ? "font-semibold text-ink" : undefined}>{openNow.text}</span>
+                  </li>
+                )}
+                <li>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(salon.address)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 hover:text-ink"
+                  >
+                    <MapPin className="size-4 shrink-0" />
+                    {salon.address.replace(/^София\s*\d*,\s*/, "")}
+                  </a>
+                </li>
+                <li>
+                  <Link href="/uslugi" className="inline-flex items-center gap-2 font-semibold text-ink hover:text-accent">
+                    Услуги и цени
+                    <ArrowRight className="size-3.5" />
+                  </Link>
+                </li>
+              </ul>
+            )}
           </div>
         </div>
-        <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-surface-2 ring-1 ring-line shadow-[0_40px_80px_-40px_rgba(34,27,23,0.6)]">
-          <Image
-            src={hero.src}
-            alt={hero.alt}
-            fill
-            unoptimized
-            priority
-            sizes="(min-width: 768px) 40vw, 100vw"
-            className="object-cover"
-          />
+        <div className="mt-8 sm:mt-12">
+          <PhotoMarquee photos={STRIP_PHOTOS} size="lg" />
         </div>
       </section>
 
@@ -174,9 +205,6 @@ export default async function Home() {
               />
             </div>
           ))}
-        </div>
-        <div className="mt-3 sm:mt-4">
-          <PhotoMarquee photos={STRIP_PHOTOS} />
         </div>
       </section>
     </main>
