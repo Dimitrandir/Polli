@@ -7,18 +7,21 @@ import { type ReactNode, useId } from "react";
 
 /**
  * A card whose header is a button that shows or hides the content below it.
- * The header goes inside the button, so it must be inline content (spans).
+ * The header goes inside the button, so it must be inline content (spans). `below` sits under the header and the
+ * arrow, across the whole width of the card, and is also part of the button.
  */
 export function Collapsible({
   open,
   onToggle,
   header,
+  below,
   children,
   className,
 }: {
   open: boolean;
   onToggle: () => void;
   header: ReactNode;
+  below?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
@@ -30,7 +33,7 @@ export function Collapsible({
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={contentId}
-        className="group flex w-full items-start gap-4 text-left"
+        className="group grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 text-left"
       >
         <span className="block min-w-0 flex-1">{header}</span>
         <span
@@ -41,6 +44,7 @@ export function Collapsible({
         >
           <ChevronDown className="size-4" strokeWidth={2.5} />
         </span>
+        {below && <span className="col-span-2 block">{below}</span>}
       </button>
       <AnimatePresence initial={false}>
         {open && (
