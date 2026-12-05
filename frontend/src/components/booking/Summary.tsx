@@ -105,7 +105,7 @@ export function Summary({ state, dispatch, onNext }: Props) {
               {formatPrice(total.price)}
             </span>
           </div>
-          <p className="text-xs text-ink-soft">Плащане на място</p>
+          <p className="text-xs text-ink-soft">Плащане на място с карта или в брой</p>
         </div>
       )}
 

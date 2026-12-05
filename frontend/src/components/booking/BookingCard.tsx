@@ -44,7 +44,7 @@ export function BookingCard({ booking }: { booking: Booking }) {
         ))}
       </ul>
       <div className="mt-4 flex items-baseline justify-between">
-        <span className="text-sm text-ink-soft">Общо, плащане на място</span>
+        <span className="text-sm text-ink-soft">Общо, плащане на място с карта или в брой</span>
         <span className="font-display text-3xl font-semibold text-ink">{formatPrice(booking.total_price)}</span>
       </div>
       {booking.note && <p className="mt-4 rounded-2xl bg-surface-2 p-4 text-sm text-ink-soft">„{booking.note}“</p>}
