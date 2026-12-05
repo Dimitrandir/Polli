@@ -50,6 +50,19 @@ class EmailCodeLoginTests(AccountTestCase):
         self.assertFalse(session["user"]["has_profile"])
         self.assertEqual(User.objects.get(email="petya@example.com").has_usable_password(), False)
 
+    def test_client_stays_logged_in_for_half_a_year(self):
+        self.request_code()
+        self.verify(self.sent_code())
+        self.assertEqual(self.api.session.get_expiry_age(), 180 * 24 * 60 * 60)
+        self.assertFalse(self.api.session.get_expire_at_browser_close())
+
+    def test_session_gives_the_first_name(self):
+        self.request_code()
+        self.verify(self.sent_code())
+        Client.objects.create(first_name="Петя ", last_name="Петрова", phone="0888", email="petya@example.com")
+        user = self.session()["user"]
+        self.assertEqual(user["first_name"], "Петя")
+
     def test_code_works_once(self):
         self.request_code()
         code = self.sent_code()
