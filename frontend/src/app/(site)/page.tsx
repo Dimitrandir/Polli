@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Leaf, MapPin, Palette, Phone, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, MapPin, Phone, } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -97,16 +97,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="grid gap-4 pb-24 md:grid-cols-3">
-        {HIGHLIGHTS.map(({ icon: Icon, title, text }) => (
-          <div key={title} className="rounded-[2rem] bg-surface/70 p-8 ring-1 ring-line backdrop-blur">
-            <Icon className="size-6 text-accent" />
-            <h2 className="mt-6 font-display text-3xl font-semibold text-ink">{title}</h2>
-            <p className="mt-3 leading-relaxed text-ink-soft">{text}</p>
-          </div>
-        ))}
-      </section>
-
+      
       <section aria-labelledby="home-services" className="pb-24">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div id="home-services">
