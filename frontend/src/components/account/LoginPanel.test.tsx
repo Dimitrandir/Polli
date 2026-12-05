@@ -4,10 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LoginPanel } from "./LoginPanel";
 
-const { replace, refresh } = vi.hoisted(() => ({
-  replace: vi.fn(),
-  refresh: vi.fn(),
-}));
+const { replace, refresh } = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, refresh }) }));
 
 function json(body: unknown, status = 200) {
@@ -17,12 +14,7 @@ function json(body: unknown, status = 200) {
 const anonymous = { authenticated: false, user: null, google_client_id: "" };
 const loggedIn = (has_profile: boolean) => ({
   authenticated: true,
-  user: {
-    email: "petya@example.com",
-    name: "",
-    has_profile,
-    unread_messages: 0,
-  },
+  user: { email: "petya@example.com", name: "", has_profile, unread_messages: 0 },
   google_client_id: "",
 });
 
@@ -40,13 +32,10 @@ describe("LoginPanel", () => {
     const user = userEvent.setup();
     fetchMock.mockImplementation((url: string, init?: RequestInit) => {
       if (url === "/api/auth/session") return json(anonymous);
-      if (url === "/api/auth/email")
-        return json({ detail: "Изпратихме ви код за вход." });
+      if (url === "/api/auth/email") return json({ detail: "Изпратихме ви код за вход." });
       if (url === "/api/auth/email/verify") {
         const { code } = JSON.parse(String(init?.body));
-        return code === "123456"
-          ? json(loggedIn(false))
-          : json({ detail: "Грешен код." }, 400);
+        return code === "123456" ? json(loggedIn(false)) : json({ detail: "Грешен код." }, 400);
       }
       throw new Error(`unexpected ${url}`);
     });
@@ -54,9 +43,7 @@ describe("LoginPanel", () => {
     render(<LoginPanel next="/rezervacia" />);
     await user.type(screen.getByLabelText("Имейл"), "petya@example.com");
     await user.click(screen.getByRole("button", { name: /Изпрати ми код/ }));
-    expect(
-      await screen.findByText("Изпратихме ви код за вход."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Изпратихме ви код за вход.")).toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Код от писмото"), "111111");
     await user.click(screen.getByRole("button", { name: "Влез" }));

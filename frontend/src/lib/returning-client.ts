@@ -25,8 +25,7 @@ export function recentServices(
   const bookable = new Map<number, Service>();
   for (const c of categories)
     for (const g of c.groups)
-      for (const s of g.services)
-        if (s.is_online_bookable && s.specialists.length) bookable.set(s.id, s);
+      for (const s of g.services) if (s.is_online_bookable && s.specialists.length) bookable.set(s.id, s);
 
   const past = bookings
     .filter((b) => VISITED.has(b.status) && new Date(b.start) < now)
@@ -52,10 +51,7 @@ export function recentServices(
 }
 
 /** The client's next visit that is still on, if any. */
-export function nextVisit(
-  bookings: Booking[],
-  now: Date = new Date(),
-): Booking | null {
+export function nextVisit(bookings: Booking[], now: Date = new Date()): Booking | null {
   const upcoming = bookings
     .filter((b) => b.status === "confirmed" && new Date(b.start) > now)
     .sort((a, b) => a.start.localeCompare(b.start));

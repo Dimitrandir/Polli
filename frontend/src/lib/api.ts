@@ -1,11 +1,6 @@
 // Typed client for the Django booking API (see the backend README).
 
-export type SpecialistOffer = {
-  id: number;
-  name: string;
-  price: string;
-  duration_minutes: number;
-};
+export type SpecialistOffer = { id: number; name: string; price: string; duration_minutes: number };
 
 export type Service = {
   id: number;
@@ -21,18 +16,8 @@ export type Service = {
   specialists: SpecialistOffer[];
 };
 
-export type ServiceGroup = {
-  id: number;
-  name: string;
-  description: string;
-  services: Service[];
-};
-export type Category = {
-  id: number;
-  name: string;
-  slug: string;
-  groups: ServiceGroup[];
-};
+export type ServiceGroup = { id: number; name: string; description: string; services: Service[] };
+export type Category = { id: number; name: string; slug: string; groups: ServiceGroup[] };
 
 export type ItemRequest = { service: number; specialist: number | null };
 
@@ -46,12 +31,7 @@ export type PlannedItem = {
   price: string;
 };
 
-export type Slot = {
-  start: string;
-  end: string;
-  total_price: string;
-  items: PlannedItem[];
-};
+export type Slot = { start: string; end: string; total_price: string; items: PlannedItem[] };
 export type AvailabilityDay = {
   date: string;
   slots: Slot[];
@@ -92,12 +72,7 @@ export type Booking = {
   cancel_token: string;
 };
 
-export type ClientDetails = {
-  first_name: string;
-  last_name: string;
-  phone: string;
-  email: string;
-};
+export type ClientDetails = { first_name: string; last_name: string; phone: string; email: string };
 
 export type NewBooking = {
   start: string;
@@ -127,8 +102,7 @@ function readableDetail(detail: string): string {
   if (origin) {
     return `Сървърът не приема заявки от адрес ${origin[1]}. Добавете го в DJANGO_CSRF_TRUSTED_ORIGINS и рестартирайте сървъра.`;
   }
-  if (detail.startsWith("CSRF Failed"))
-    return "Сесията изтече. Презаредете страницата и опитайте отново.";
+  if (detail.startsWith("CSRF Failed")) return "Сесията изтече. Презаредете страницата и опитайте отново.";
   return detail;
 }
 
@@ -148,9 +122,7 @@ function messageFrom(body: unknown): string {
 }
 
 /** Django's CSRF cookie. It exists when someone (e.g. salon staff) is logged in to the admin in this browser. */
-export function csrfToken(
-  cookie: string = typeof document === "undefined" ? "" : document.cookie,
-): string | null {
+export function csrfToken(cookie: string = typeof document === "undefined" ? "" : document.cookie): string | null {
   const match = cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
   return match ? decodeURIComponent(match[1]) : null;
 }
@@ -158,8 +130,7 @@ export function csrfToken(
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const token = init?.method && init.method !== "GET" ? csrfToken() : null;
   // A file upload (FormData) sets its own multipart Content-Type.
-  const upload =
-    typeof FormData !== "undefined" && init?.body instanceof FormData;
+  const upload = typeof FormData !== "undefined" && init?.body instanceof FormData;
   let response: Response;
   try {
     response = await fetch(`${BASE}${path}`, {
@@ -173,41 +144,22 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
       },
     });
   } catch {
-    throw new ApiError(
-      "Няма връзка със сървъра. Проверете интернет връзката си.",
-      0,
-    );
+    throw new ApiError("Няма връзка със сървъра. Проверете интернет връзката си.", 0);
   }
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new ApiError(
-      messageFrom(body),
-      response.status,
-      (body ?? {}) as Record<string, unknown>,
-    );
+    throw new ApiError(messageFrom(body), response.status, (body ?? {}) as Record<string, unknown>);
   }
   return body as T;
 }
 
 export const api = {
   categories: () => request<Category[]>("/categories"),
-  availability: (payload: {
-    date: string;
-    days: number;
-    parallel: boolean;
-    items: ItemRequest[];
-  }) =>
-    request<Availability>("/availability", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
+  availability: (payload: { date: string; days: number; parallel: boolean; items: ItemRequest[] }) =>
+    request<Availability>("/availability", { method: "POST", body: JSON.stringify(payload) }),
   createBooking: (payload: NewBooking) =>
-    request<Booking>("/bookings", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  booking: (token: string) =>
-    request<Booking>(`/bookings/${encodeURIComponent(token)}`),
+    request<Booking>("/bookings", { method: "POST", body: JSON.stringify(payload) }),
+  booking: (token: string) => request<Booking>(`/bookings/${encodeURIComponent(token)}`),
   cancelBooking: (token: string, reason = "") =>
     request<Booking>(`/bookings/${encodeURIComponent(token)}/cancel`, {
       method: "POST",

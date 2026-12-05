@@ -12,11 +12,7 @@ export type AccountUser = {
   /** Upcoming visits the salon moved that the client has not confirmed seeing yet. */
   moved_bookings?: number;
 };
-export type AccountSession = {
-  authenticated: boolean;
-  user: AccountUser | null;
-  google_client_id: string;
-};
+export type AccountSession = { authenticated: boolean; user: AccountUser | null; google_client_id: string };
 
 export type ReminderChannel = "email" | "none";
 
@@ -44,33 +40,22 @@ export type Message = {
   read_at: string | null;
 };
 
-const json = (method: string, body: unknown): RequestInit => ({
-  method,
-  body: JSON.stringify(body),
-});
+const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 
 export const EXPORT_URL = `${process.env.NEXT_PUBLIC_API_URL ?? "/api"}/me/export`;
 
 export const accountApi = {
   session: () => request<AccountSession>("/auth/session"),
-  requestCode: (email: string) =>
-    request<{ detail: string }>("/auth/email", json("POST", { email })),
+  requestCode: (email: string) => request<{ detail: string }>("/auth/email", json("POST", { email })),
   verifyCode: (email: string, code: string) =>
-    request<AccountSession>(
-      "/auth/email/verify",
-      json("POST", { email, code }),
-    ),
-  google: (credential: string) =>
-    request<AccountSession>("/auth/google", json("POST", { credential })),
+    request<AccountSession>("/auth/email/verify", json("POST", { email, code })),
+  google: (credential: string) => request<AccountSession>("/auth/google", json("POST", { credential })),
   logout: () => request<AccountSession>("/auth/logout", json("POST", {})),
   profile: () => request<Profile>("/me"),
-  updateProfile: (changes: ProfileChanges) =>
-    request<Profile>("/me", json("PATCH", changes)),
+  updateProfile: (changes: ProfileChanges) => request<Profile>("/me", json("PATCH", changes)),
   deleteAccount: () => request<null>("/me", { method: "DELETE" }),
   bookings: () => request<Booking[]>("/me/bookings"),
-  moveSeen: (id: number) =>
-    request<Booking>(`/me/bookings/${id}/move-seen`, json("POST", {})),
+  moveSeen: (id: number) => request<Booking>(`/me/bookings/${id}/move-seen`, json("POST", {})),
   messages: () => request<Message[]>("/me/messages"),
-  sendMessage: (text: string) =>
-    request<Message>("/me/messages", json("POST", { text })),
+  sendMessage: (text: string) => request<Message>("/me/messages", json("POST", { text })),
 };

@@ -35,13 +35,7 @@ export function ClientMessages() {
         setHasProfile(!!session.user?.has_profile);
         return load();
       })
-      .catch((e: unknown) =>
-        setError(
-          e instanceof ApiError
-            ? e.message
-            : "Нещо се обърка. Опитайте отново.",
-        ),
-      );
+      .catch((e: unknown) => setError(e instanceof ApiError ? e.message : "Нещо се обърка. Опитайте отново."));
   }, [router, load]);
 
   usePolling(load, REFRESH_MS, messages !== null);
@@ -53,36 +47,22 @@ export function ClientMessages() {
       setMessages((list) => [...(list ?? []), message]);
       return true;
     } catch (e) {
-      setError(
-        e instanceof ApiError
-          ? e.message
-          : "Съобщението не беше изпратено. Опитайте отново.",
-      );
+      setError(e instanceof ApiError ? e.message : "Съобщението не беше изпратено. Опитайте отново.");
       return false;
     }
   }
 
   return (
     <div>
-      <Link
-        href="/profil"
-        className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft hover:text-ink"
-      >
+      <Link href="/profil" className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft hover:text-ink">
         <ArrowLeft className="size-4" /> Профил
       </Link>
-      <h1 className="mt-4 mb-2 font-display text-5xl font-semibold text-ink">
-        Съобщения
-      </h1>
-      <p className="mb-8 text-ink-soft">
-        Пишете ни директно. Отговаря фризьорът ви или някой от екипа.
-      </p>
+      <h1 className="mt-4 mb-2 font-display text-5xl font-semibold text-ink">Съобщения</h1>
+      <p className="mb-8 text-ink-soft">Пишете ни директно. Отговаря фризьорът ви или някой от екипа.</p>
       {messages !== null && <PushToggle />}
 
       {error && (
-        <p
-          role="alert"
-          className="mb-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger"
-        >
+        <p role="alert" className="mb-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">
           {error}
         </p>
       )}
@@ -93,11 +73,7 @@ export function ClientMessages() {
           messages={messages ?? []}
           side="client"
           onSend={send}
-          disabled={
-            hasProfile
-              ? null
-              : "Попълнете профила си (име и телефон), за да ни пишете."
-          }
+          disabled={hasProfile ? null : "Попълнете профила си (име и телефон), за да ни пишете."}
           ownBubble="bg-ink text-bg"
           otherBubble="bg-surface text-ink ring-1 ring-line"
           meta="text-ink-soft"

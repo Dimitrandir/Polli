@@ -5,12 +5,7 @@ import { categories } from "@/test/fixtures";
 import type { Booking, BookingStatus } from "./api";
 import { nextVisit, recentServices } from "./returning-client";
 
-function visit(
-  id: number,
-  start: string,
-  items: [number, number][],
-  status: BookingStatus = "completed",
-): Booking {
+function visit(id: number, start: string, items: [number, number][], status: BookingStatus = "completed"): Booking {
   return {
     id,
     status,
@@ -39,15 +34,10 @@ describe("recentServices", () => {
   it("lists the last services once each, newest first, with who did them", () => {
     const bookings = [
       visit(1, "2026-09-01T09:00:00Z", [[1, 2]]),
-      visit(2, "2026-11-20T09:00:00Z", [
-        [1, 1],
-        [2, 3],
-      ]),
+      visit(2, "2026-11-20T09:00:00Z", [[1, 1], [2, 3]]),
     ];
     const recent = recentServices(bookings, categories, now);
-    expect(
-      recent.map((r) => [r.service.id, r.lastVisit, r.specialist?.name]),
-    ).toEqual([
+    expect(recent.map((r) => [r.service.id, r.lastVisit, r.specialist?.name])).toEqual([
       [1, "2026-11-20T09:00:00Z", "Поли"],
       [2, "2026-11-20T09:00:00Z", "Надя"],
     ]);
@@ -63,11 +53,7 @@ describe("recentServices", () => {
   });
 
   it("drops a specialist who no longer offers the service", () => {
-    const [recent] = recentServices(
-      [visit(1, "2026-11-01T09:00:00Z", [[1, 7]])],
-      categories,
-      now,
-    );
+    const [recent] = recentServices([visit(1, "2026-11-01T09:00:00Z", [[1, 7]])], categories, now);
     expect(recent.specialist).toBeNull();
   });
 });

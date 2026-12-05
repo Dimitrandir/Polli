@@ -4,16 +4,7 @@ import { SALON_TZ } from "./format";
 import type { DaySchedule, StaffBooking } from "./staff-api";
 
 /** Column colours when a specialist has none set in the admin, close to Studio24's. */
-export const PALETTE = [
-  "#7cb342",
-  "#1565c0",
-  "#ab1fa8",
-  "#ef6c00",
-  "#00897b",
-  "#c62828",
-  "#6d4c41",
-  "#3949ab",
-];
+export const PALETTE = ["#7cb342", "#1565c0", "#ab1fa8", "#ef6c00", "#00897b", "#c62828", "#6d4c41", "#3949ab"];
 
 export function specialistColor(color: string, index: number): string {
   return color || PALETTE[index % PALETTE.length];
@@ -30,20 +21,12 @@ const partsFormat = new Intl.DateTimeFormat("en-CA", {
 });
 
 /** Date key and minutes since midnight of an instant, in salon time. */
-export function salonClock(instant: string | Date): {
-  date: string;
-  minutes: number;
-} {
+export function salonClock(instant: string | Date): { date: string; minutes: number } {
   const parts: Record<string, string> = {};
-  for (const p of partsFormat.formatToParts(
-    typeof instant === "string" ? new Date(instant) : instant,
-  )) {
+  for (const p of partsFormat.formatToParts(typeof instant === "string" ? new Date(instant) : instant)) {
     parts[p.type] = p.value;
   }
-  return {
-    date: `${parts.year}-${parts.month}-${parts.day}`,
-    minutes: Number(parts.hour) * 60 + Number(parts.minute),
-  };
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
 }
 
 /** Minutes since midnight of `day`, clamped to the day (for visits that cross midnight). */
@@ -67,9 +50,7 @@ export function salonDateTime(day: string, minutes: number): string {
 }
 
 /** Hours shown on the grid: from the earliest start to the latest end, 09–19 when there is nothing. */
-export function hourRange(
-  spans: { date: string; start: string; end: string }[],
-): { from: number; to: number } {
+export function hourRange(spans: { date: string; start: string; end: string }[]): { from: number; to: number } {
   let from = Infinity;
   let to = -Infinity;
   for (const span of spans) {
@@ -77,24 +58,14 @@ export function hourRange(
     to = Math.max(to, minutesInDay(span.end, span.date));
   }
   if (from === Infinity) return { from: 9, to: 19 };
-  return {
-    from: Math.floor(from / 60),
-    to: Math.max(Math.ceil(to / 60), Math.floor(from / 60) + 1),
-  };
+  return { from: Math.floor(from / 60), to: Math.max(Math.ceil(to / 60), Math.floor(from / 60) + 1) };
 }
 
-export function visibleHours(schedule: DaySchedule): {
-  from: number;
-  to: number;
-} {
+export function visibleHours(schedule: DaySchedule): { from: number; to: number } {
   const date = schedule.date;
   return hourRange([
-    ...schedule.specialists.flatMap((s) =>
-      s.working.map((w) => ({ date, ...w })),
-    ),
-    ...schedule.bookings.flatMap((b) =>
-      b.items.map((i) => ({ date, start: i.start, end: i.end })),
-    ),
+    ...schedule.specialists.flatMap((s) => s.working.map((w) => ({ date, ...w }))),
+    ...schedule.bookings.flatMap((b) => b.items.map((i) => ({ date, start: i.start, end: i.end }))),
   ]);
 }
 
@@ -116,11 +87,7 @@ export type Block = {
  * One block per visit and specialist, like Studio24: services that follow each other at the same
  * specialist are merged ("Маникюр с лак, Педикюр"). A gap between them starts a new block.
  */
-export function columnBlocks(
-  bookings: StaffBooking[],
-  date: string,
-  specialist: number,
-): Block[] {
+export function columnBlocks(bookings: StaffBooking[], date: string, specialist: number): Block[] {
   const blocks: Block[] = [];
   for (const booking of bookings) {
     const items = booking.items
@@ -155,12 +122,7 @@ export function columnBlocks(
 }
 
 export function buildBlocks(schedule: DaySchedule): Map<number, Block[]> {
-  return new Map(
-    schedule.specialists.map((s) => [
-      s.id,
-      columnBlocks(schedule.bookings, schedule.date, s.id),
-    ]),
-  );
+  return new Map(schedule.specialists.map((s) => [s.id, columnBlocks(schedule.bookings, schedule.date, s.id)]));
 }
 
 /** Put overlapping blocks next to each other (normally they never overlap, but the admin allows it). */
@@ -175,9 +137,7 @@ function assignLanes(blocks: Block[]) {
   };
   for (const block of blocks) {
     if (block.start >= clusterEnd && cluster.length) close();
-    const used = new Set(
-      cluster.filter((b) => b.end > block.start).map((b) => b.lane),
-    );
+    const used = new Set(cluster.filter((b) => b.end > block.start).map((b) => b.lane));
     let lane = 0;
     while (used.has(lane)) lane++;
     block.lane = lane;
@@ -191,49 +151,20 @@ function assignLanes(blocks: Block[]) {
 export function weekTitle(monday: string, sunday: string): string {
   const a = headerDate(monday).day.split(" ");
   const b = headerDate(sunday).day.split(" ");
-  return a[1] === b[1]
-    ? `${a[0]} – ${b[0]} ${b[1]}`
-    : `${a[0]} ${a[1]} – ${b[0]} ${b[1]}`;
+  return a[1] === b[1] ? `${a[0]} – ${b[0]} ${b[1]}` : `${a[0]} ${a[1]} – ${b[0]} ${b[1]}`;
 }
 
 /** Round a tap on the grid down to the 15-minute line above it. */
 export function snapMinutes(minutes: number, step = 15): number {
-  return Math.max(
-    0,
-    Math.min(24 * 60 - step, Math.floor(minutes / step) * step),
-  );
+  return Math.max(0, Math.min(24 * 60 - step, Math.floor(minutes / step) * step));
 }
 
-const MONTHS_UPPER = [
-  "ЯНУ",
-  "ФЕВ",
-  "МАР",
-  "АПР",
-  "МАЙ",
-  "ЮНИ",
-  "ЮЛИ",
-  "АВГ",
-  "СЕП",
-  "ОКТ",
-  "НОЕ",
-  "ДЕК",
-];
-const WEEKDAYS = [
-  "неделя",
-  "понеделник",
-  "вторник",
-  "сряда",
-  "четвъртък",
-  "петък",
-  "събота",
-];
+const MONTHS_UPPER = ["ЯНУ", "ФЕВ", "МАР", "АПР", "МАЙ", "ЮНИ", "ЮЛИ", "АВГ", "СЕП", "ОКТ", "НОЕ", "ДЕК"];
+const WEEKDAYS = ["неделя", "понеделник", "вторник", "сряда", "четвъртък", "петък", "събота"];
 
 /** Header text like Studio24: { day: "26 МАЙ", weekday: "вторник" }. */
 export function headerDate(key: string): { day: string; weekday: string } {
   const [y, m, d] = key.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
-  return {
-    day: `${d} ${MONTHS_UPPER[m - 1]}`,
-    weekday: WEEKDAYS[date.getUTCDay()],
-  };
+  return { day: `${d} ${MONTHS_UPPER[m - 1]}`, weekday: WEEKDAYS[date.getUTCDay()] };
 }

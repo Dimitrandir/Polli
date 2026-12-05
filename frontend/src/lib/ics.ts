@@ -4,18 +4,12 @@ import { icsStamp } from "./format";
 const SALON = "SIS Esthetics Hair";
 
 function escape(text: string) {
-  return text
-    .replace(/\\/g, "\\\\")
-    .replace(/;/g, "\;")
-    .replace(/,/g, "\\,")
-    .replace(/\n/g, "\\n");
+  return text.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 }
 
 /** A calendar file the client can add to their phone calendar. */
 export function bookingToIcs(booking: Booking, manageUrl: string): string {
-  const services = booking.items
-    .map((i) => `${i.service_name} (${i.specialist_name})`)
-    .join(", ");
+  const services = booking.items.map((i) => `${i.service_name} (${i.specialist_name})`).join(", ");
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",

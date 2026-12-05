@@ -37,11 +37,7 @@ describe("booking state", () => {
   });
 
   it("swaps one option of a service for another", () => {
-    const short = service({
-      id: 20,
-      name: "Кичури",
-      option: "на половината коса",
-    });
+    const short = service({ id: 20, name: "Кичури", option: "на половината коса" });
     const whole = service({ id: 21, name: "Кичури", option: "на цялата коса" });
     let state = reducer(start(), { type: "toggleService", service: manicure });
     state = reducer(state, { type: "toggleService", service: short });
@@ -53,10 +49,7 @@ describe("booking state", () => {
   it("limits the number of services", () => {
     let state = start();
     for (let id = 1; id <= MAX_SERVICES + 2; id++) {
-      state = reducer(state, {
-        type: "toggleService",
-        service: service({ id }),
-      });
+      state = reducer(state, { type: "toggleService", service: service({ id }) });
     }
     expect(state.selected).toHaveLength(MAX_SERVICES);
   });
@@ -84,22 +77,10 @@ describe("booking state", () => {
     let state = reducer(start(), { type: "toggleService", service: colour });
     state = reducer(state, { type: "toggleService", service: manicure });
     // Colour without a preference: cheapest offer, marked "from".
-    expect(estimate(state)).toEqual({
-      price: 88.12,
-      duration: 180,
-      from: true,
-    });
-    state = reducer(state, {
-      type: "setSpecialist",
-      serviceId: colour.id,
-      specialistId: 1,
-    });
+    expect(estimate(state)).toEqual({ price: 88.12, duration: 180, from: true });
+    state = reducer(state, { type: "setSpecialist", serviceId: colour.id, specialistId: 1 });
     state = reducer(state, { type: "setParallel", parallel: true });
-    expect(estimate(state)).toEqual({
-      price: 108.12,
-      duration: 90,
-      from: false,
-    });
+    expect(estimate(state)).toEqual({ price: 108.12, duration: 90, from: false });
   });
 
   it("goes back to the time step and reloads when the slot was taken", () => {
@@ -114,35 +95,20 @@ describe("booking state", () => {
 
   it("books the services of a category with the specialist picked for it", () => {
     const [hair, nails] = categories;
-    expect(categorySpecialists(hair).map((p) => p.name)).toEqual([
-      "Поли",
-      "Иван",
-    ]);
+    expect(categorySpecialists(hair).map((p) => p.name)).toEqual(["Поли", "Иван"]);
     let state = start();
     expect(pickedSpecialist(state, hair)).toBeUndefined();
     // The only manicurist needs no picking.
     expect(pickedSpecialist(state, nails)).toBe(3);
 
-    state = reducer(state, {
-      type: "setCategorySpecialist",
-      category: "kosa",
-      specialistId: 2,
-    });
+    state = reducer(state, { type: "setCategorySpecialist", category: "kosa", specialistId: 2 });
     state = reducer(state, { type: "toggleService", service: colour });
     expect(state.specialists[colour.id]).toBe(2);
     expect(estimate(state).price).toBe(60);
 
-    state = reducer(state, {
-      type: "setCategorySpecialist",
-      category: "kosa",
-      specialistId: 1,
-    });
+    state = reducer(state, { type: "setCategorySpecialist", category: "kosa", specialistId: 1 });
     expect(state.specialists[colour.id]).toBe(1);
-    state = reducer(state, {
-      type: "setCategorySpecialist",
-      category: "kosa",
-      specialistId: null,
-    });
+    state = reducer(state, { type: "setCategorySpecialist", category: "kosa", specialistId: null });
     expect(state.specialists[colour.id]).toBeNull();
   });
 
@@ -151,11 +117,7 @@ describe("booking state", () => {
     const cut = service({ id: 9, name: "Подстригване", specialists: [ivan] });
     let state = reducer(start(), { type: "toggleService", service: cut });
     state = reducer(state, { type: "toggleService", service: manicure });
-    state = reducer(state, {
-      type: "setCategorySpecialist",
-      category: "kosa",
-      specialistId: 1,
-    });
+    state = reducer(state, { type: "setCategorySpecialist", category: "kosa", specialistId: 1 });
     expect(state.selected.map((s) => s.id)).toEqual([manicure.id]);
   });
 });

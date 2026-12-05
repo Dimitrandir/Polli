@@ -11,10 +11,7 @@ export type Photo = { src: string; alt: string };
 export type TileSource = { group: string; only?: string[] };
 
 /** One tile per kind of service on the home page; each opens a panel with those services and their prices. */
-export const SERVICE_TILES: (Photo & {
-  title: string;
-  sources: TileSource[];
-})[] = [
+export const SERVICE_TILES: (Photo & { title: string; sources: TileSource[] })[] = [
   {
     title: "Подстригване",
     src: "/photos/salon/podstrigvane-1.jpg",
@@ -38,10 +35,7 @@ export const SERVICE_TILES: (Photo & {
     src: "/photos/salon/pricheska-1.jpg",
     alt: "Прическа в салона",
     sources: [
-      {
-        group: "Подстригване и прически",
-        only: ["прическа", "сешоар + измиване"],
-      },
+      { group: "Подстригване и прически", only: ["прическа", "сешоар + измиване"] },
       { group: "Къдрене и изправяне" },
     ],
   },
@@ -74,25 +68,16 @@ export const SERVICE_TILES: (Photo & {
  * gallery grid, the first one large; the rest open the strip below it.
  */
 export const LOOKS: Photo[] = [
-  {
-    src: "/photos/looks/studen-ten.jpg",
-    alt: "Сребристо-сива коса за студен тен",
-  },
+  { src: "/photos/looks/studen-ten.jpg", alt: "Сребристо-сива коса за студен тен" },
   { src: "/photos/looks/boho.jpg", alt: "Бохо вълни на тъмна коса" },
   { src: "/photos/looks/bixie.jpg", alt: "Медна bixie прическа" },
-  {
-    src: "/photos/looks/neutralen-ten.jpg",
-    alt: "Кестенява коса на меки вълни",
-  },
+  { src: "/photos/looks/neutralen-ten.jpg", alt: "Кестенява коса на меки вълни" },
   { src: "/photos/looks/wispy.jpg", alt: "Дълга коса с wispy бретон" },
 ];
 
 export const MORE_LOOKS: Photo[] = [
   { src: "/photos/looks/90s.jpg", alt: "Руси вълни в стил 90-те" },
-  {
-    src: "/photos/looks/topal-ten.jpg",
-    alt: "Праскован и меден цвят за топъл тен",
-  },
+  { src: "/photos/looks/topal-ten.jpg", alt: "Праскован и меден цвят за топъл тен" },
 ];
 
 /** Moments from the salon. */
@@ -101,10 +86,7 @@ export const SALON_MOMENTS: Photo[] = [
   { src: "/photos/salon/stayling-2.jpg", alt: "Къдрене с маша" },
   { src: "/photos/salon/terapiya-1.jpg", alt: "Терапия на скалпа" },
   { src: "/photos/salon/stayling-1.jpg", alt: "Стайлинг след прическа" },
-  {
-    src: "/photos/salon/podstrigvane-2.jpg",
-    alt: "Подстригване на права коса",
-  },
+  { src: "/photos/salon/podstrigvane-2.jpg", alt: "Подстригване на права коса" },
   { src: "/photos/salon/manikyur-1.jpg", alt: "Работното място за маникюр" },
 ];
 
@@ -120,7 +102,7 @@ const GROUP_PHOTOS: Record<string, string> = {
   "къдрене и изправяне": "/photos/salon/stayling-2.jpg",
   "терапии за коса": "/photos/salon/terapiya-3.jpg",
   "гел лак": "/photos/salon/manikyur-2.jpg",
-  ноктопластика: "/photos/salon/manikyur-1.jpg",
+  "ноктопластика": "/photos/salon/manikyur-1.jpg",
   "маникюр и педикюр": "/photos/salon/pedikyur-1.jpg",
 };
 
@@ -131,17 +113,11 @@ export function groupPhoto(name: string): string | null {
 /** Finished looks from the salon's Instagram (@sisestheticshair), picked by hand: no text, ads or videos. */
 export const INSTAGRAM_LOOKS: Photo[] = [
   { src: "/photos/instagram/ig-01.jpg", alt: "Руса права коса до раменете" },
-  {
-    src: "/photos/instagram/ig-02.jpg",
-    alt: "Права коса с омбре до руси краища",
-  },
+  { src: "/photos/instagram/ig-02.jpg", alt: "Права коса с омбре до руси краища" },
   { src: "/photos/instagram/ig-03.jpg", alt: "Кестеняви вълни с балеаж" },
   { src: "/photos/instagram/ig-04.jpg", alt: "Вълни с карамелен балеаж" },
   { src: "/photos/instagram/ig-05.jpg", alt: "Маникюр с френски връх" },
-  {
-    src: "/photos/instagram/ig-06.jpg",
-    alt: "Дълга права коса с меден балеаж",
-  },
+  { src: "/photos/instagram/ig-06.jpg", alt: "Дълга права коса с меден балеаж" },
   { src: "/photos/instagram/ig-07.jpg", alt: "Руси вълни с по-тъмен корен" },
   { src: "/photos/instagram/ig-08.jpg", alt: "Платинено руса коса" },
   { src: "/photos/instagram/ig-09.jpg", alt: "Карамелени вълни" },
