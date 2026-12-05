@@ -12,6 +12,7 @@ from apps.salon.models import SalonInfo
 from apps.staff.models import Specialist
 
 from .availability import AvailabilityEngine, BookingError, ItemRequest
+from .history import record
 from .models import Booking, CancelledBy
 from .services import can_client_cancel, cancel_booking, create_booking, resolve_client
 
@@ -97,13 +98,24 @@ class BookingSerializer(serializers.ModelSerializer):
     items = BookingItemSerializer(many=True)
     total_price = serializers.DecimalField(max_digits=10, decimal_places=2)
     can_cancel = serializers.SerializerMethodField()
+    moved = serializers.SerializerMethodField()
 
     class Meta:
         model = Booking
-        fields = ["id", "status", "start", "end", "note", "items", "total_price", "can_cancel", "created_at"]
+        fields = ["id", "status", "start", "end", "note", "items", "total_price", "can_cancel", "moved", "created_at"]
 
     def get_can_cancel(self, booking):
         return can_client_cancel(booking)
+
+    def get_moved(self, booking):
+        """The salon moved this visit: from which time, when, and whether the client has seen it."""
+        if not (booking.moved_at and booking.moved_from):
+            return None
+        return {
+            "from": timezone.localtime(booking.moved_from).isoformat(),
+            "at": timezone.localtime(booking.moved_at).isoformat(),
+            "seen": booking.move_seen_at is not None,
+        }
 
 
 class BookingWithTokenSerializer(BookingSerializer):
@@ -214,3 +226,17 @@ class MyBookingsView(generics.ListAPIView):
         # Visits the salon booked for this email since the client last logged in count too.
         link_by_email(self.request.user)
         return _booking_queryset().filter(client__user=self.request.user).order_by("-start_at")
+
+
+class MyBookingMoveSeenView(APIView):
+    """The client tapped "Разбрах" on a visit the salon moved."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        booking = get_object_or_404(_booking_queryset(), pk=pk, client__user=request.user)
+        if booking.move_unseen:
+            booking.move_seen_at = timezone.now()
+            booking.save(update_fields=["move_seen_at", "updated_at"])
+            record(booking, "Видя преместването в профила си", who=booking.client.full_name or "клиентът")
+        return Response(BookingWithTokenSerializer(booking).data)

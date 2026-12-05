@@ -3,6 +3,7 @@ import uuid
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 from django.utils.timezone import localtime
 
 
@@ -55,6 +56,12 @@ class Booking(models.Model):
         verbose_name="записана от",
         help_text="Служителят, който е записал часа. Празно = клиентът онлайн.",
     )
+    # When the salon moves a visit, the client sees it in the profile until they tap "Разбрах".
+    moved_from = models.DateTimeField(
+        "предишен час", null=True, blank=True, help_text="Часът, който клиентът знаеше, преди салонът да го премести."
+    )
+    moved_at = models.DateTimeField("преместена на", null=True, blank=True)
+    move_seen_at = models.DateTimeField("клиентът видя преместването", null=True, blank=True)
     created_at = models.DateTimeField("създадена", auto_now_add=True)
     updated_at = models.DateTimeField("обновена", auto_now=True)
 
@@ -69,6 +76,24 @@ class Booking(models.Model):
     @property
     def total_price(self):
         return sum((item.price for item in self.items.all()), start=0)
+
+    @property
+    def move_unseen(self):
+        return bool(self.moved_at and not self.move_seen_at)
+
+    def note_moved(self, old_start, now=None):
+        """Remember a move by the salon. Until the client has seen it, keep the time they knew before the first move."""
+        if self.start_at == old_start:
+            return
+        if not self.move_unseen:
+            self.moved_from = old_start
+        if self.moved_from == self.start_at:
+            # Moved back to the time the client already knows: nothing to tell them.
+            self.moved_from = self.moved_at = self.move_seen_at = None
+        else:
+            self.moved_at = now or timezone.now()
+            self.move_seen_at = None
+        self.save(update_fields=["moved_from", "moved_at", "move_seen_at", "updated_at"])
 
     def refresh_time_range(self):
         """Recompute start/end from the items (used after editing items in the admin)."""

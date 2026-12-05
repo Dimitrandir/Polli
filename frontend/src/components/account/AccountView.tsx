@@ -55,6 +55,15 @@ export function AccountView({ specialists }: { specialists: SpecialistOption[] }
     }
   }
 
+  async function moveSeen(id: number) {
+    try {
+      const updated = await accountApi.moveSeen(id);
+      setBookings((all) => all.map((b) => (b.id === id ? updated : b)));
+    } catch {
+      // Nothing lost: the notice stays and can be tapped again.
+    }
+  }
+
   async function logout() {
     await disablePush().catch(() => null);
     await accountApi.logout().catch(() => null);
@@ -149,7 +158,7 @@ export function AccountView({ specialists }: { specialists: SpecialistOption[] }
           <div className="space-y-4">
             {upcoming.map((b) => (
               <div key={b.id}>
-                <BookingCard booking={b} />
+                <BookingCard booking={b} onMoveSeen={() => moveSeen(b.id)} />
                 <Link
                   href={`/rezervacia/${b.cancel_token}`}
                   className="mt-2 inline-block text-sm font-semibold text-ink-soft underline underline-offset-4"

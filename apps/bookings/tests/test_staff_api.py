@@ -347,6 +347,60 @@ class StaffMoveTests(StaffApiTestCase):
         self.assertIn("не извършва", response.json()["detail"])
 
 
+class MovedBookingInProfileTests(StaffApiTestCase):
+    """Поли moves a visit: the client sees the old and the new time in the profile until "Разбрах"."""
+
+    def setUp(self):
+        super().setUp()
+        self.client_user = get_user_model().objects.create_user("petya", email="petya@example.com")
+        self.client_obj.user = self.client_user
+        self.client_obj.save()
+        self.visit = self.book(self.poli, self.cut, at(self.day, 10))
+        self.guest = APIClient()
+        self.guest.force_authenticate(self.client_user)
+
+    def move(self, start):
+        self.login()
+        return self.api.post(
+            reverse("api:staff-booking-move", args=[self.visit.pk]),
+            {"item": self.visit.items.first().pk, "start": start.isoformat(), "specialist": self.poli.pk},
+            format="json",
+        )
+
+    def my_visit(self):
+        return self.guest.get(reverse("api:my-bookings")).json()[0]
+
+    def test_client_sees_the_move_until_they_confirm(self):
+        self.assertIsNone(self.my_visit()["moved"])
+        self.assertEqual(self.move(at(self.day, 13)).status_code, 200)
+        # A second move before the client looked keeps the time they knew.
+        self.assertEqual(self.move(at(self.day, 14)).status_code, 200)
+
+        moved = self.my_visit()["moved"]
+        self.assertEqual(moved["from"][:16], at(self.day, 10).astimezone().isoformat()[:16])
+        self.assertFalse(moved["seen"])
+        self.assertEqual(self.guest.get(reverse("api:auth-session")).json()["user"]["moved_bookings"], 1)
+
+        response = self.guest.post(reverse("api:my-booking-move-seen", args=[self.visit.pk]))
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertTrue(self.my_visit()["moved"]["seen"])
+        self.assertEqual(self.guest.get(reverse("api:auth-session")).json()["user"]["moved_bookings"], 0)
+        texts = [e.text for e in self.visit.events.all()]
+        self.assertIn("Видя преместването в профила си", texts)
+
+    def test_moving_back_clears_the_notice(self):
+        self.move(at(self.day, 13))
+        self.move(at(self.day, 10))
+        self.assertIsNone(self.my_visit()["moved"])
+
+    def test_only_the_clients_own_visit(self):
+        other = get_user_model().objects.create_user("ivan-client", email="ivan@example.com")
+        self.guest.force_authenticate(other)
+        self.move(at(self.day, 13))
+        response = self.guest.post(reverse("api:my-booking-move-seen", args=[self.visit.pk]))
+        self.assertEqual(response.status_code, 404)
+
+
 class StaffTimeOffTests(StaffApiTestCase):
     def test_block_time_and_remove_it(self):
         self.login()

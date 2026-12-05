@@ -66,6 +66,8 @@ export type Booking = {
   items: BookingItem[];
   total_price: string;
   can_cancel: boolean;
+  /** Set when the salon moved the visit: the time the client knew before, and whether they have seen the change. */
+  moved?: { from: string; at: string; seen: boolean } | null;
   created_at: string;
   cancel_token: string;
 };

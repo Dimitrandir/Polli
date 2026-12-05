@@ -9,6 +9,8 @@ export type AccountUser = {
   first_name?: string;
   has_profile: boolean;
   unread_messages: number;
+  /** Upcoming visits the salon moved that the client has not confirmed seeing yet. */
+  moved_bookings?: number;
 };
 export type AccountSession = { authenticated: boolean; user: AccountUser | null; google_client_id: string };
 
@@ -53,6 +55,7 @@ export const accountApi = {
   updateProfile: (changes: ProfileChanges) => request<Profile>("/me", json("PATCH", changes)),
   deleteAccount: () => request<null>("/me", { method: "DELETE" }),
   bookings: () => request<Booking[]>("/me/bookings"),
+  moveSeen: (id: number) => request<Booking>(`/me/bookings/${id}/move-seen`, json("POST", {})),
   messages: () => request<Message[]>("/me/messages"),
   sendMessage: (text: string) => request<Message>("/me/messages", json("POST", { text })),
 };
