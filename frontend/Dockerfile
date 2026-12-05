@@ -1,5 +1,5 @@
 # Website (Next.js) for docker-compose.server.yml.
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -9,7 +9,7 @@ ENV BACKEND_URL=http://backend:8000 \
     NEXT_TELEMETRY_DISABLED=1
 RUN npm run build && npm prune --omit=dev
 
-FROM node:22-alpine
+FROM node:25-alpine
 WORKDIR /app
 ENV NODE_ENV=production \
     BACKEND_URL=http://backend:8000 \
