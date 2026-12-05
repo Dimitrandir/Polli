@@ -76,3 +76,23 @@ export function toggleId(ids: Set<number>, id: number): Set<number> {
   if (!next.delete(id)) next.add(id);
   return next;
 }
+
+/**
+ * The services behind a tile on the home page, group by group, in the order of its sources. A source names a group
+ * of the price list and may keep only the services whose name contains one of its words. Groups that are missing
+ * or end up empty are left out.
+ */
+export function tileMenu(categories: Category[], sources: { group: string; only?: string[] }[]) {
+  const groups = categories.flatMap((c) => c.groups);
+  return sources
+    .map(({ group: name, only }) => {
+      const group = groups.find((g) => normalize(g.name) === normalize(name));
+      if (!group) return null;
+      const words = only?.map(normalize);
+      const items = menuItems(group).filter(
+        (item) => !words || words.some((w) => normalize(item.name).includes(w)),
+      );
+      return items.length ? { group, items } : null;
+    })
+    .filter((g): g is { group: ServiceGroup; items: MenuItem[] } => g !== null);
+}

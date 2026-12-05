@@ -4,14 +4,63 @@
 
 export type Photo = { src: string; alt: string };
 
-/** One tile per kind of service on the home page; each opens the price list. */
-export const SERVICE_TILES: (Photo & { title: string })[] = [
-  { title: "Подстригване", src: "/photos/salon/podstrigvane-1.jpg", alt: "Подстригване в салона" },
-  { title: "Боядисване и кичури", src: "/photos/salon/boyadisvane-1.jpg", alt: "Нанасяне на боя за коса" },
-  { title: "Терапии за коса", src: "/photos/salon/terapiya-3.jpg", alt: "Терапия за коса на мивката" },
-  { title: "Прически и стайлинг", src: "/photos/salon/pricheska-1.jpg", alt: "Прическа в салона" },
-  { title: "Маникюр", src: "/photos/salon/manikyur-2.jpg", alt: "Маникюр в салона" },
-  { title: "Педикюр", src: "/photos/salon/pedikyur-1.jpg", alt: "Педикюр в салона" },
+/**
+ * Where a tile's services come from: a group of the price list (by its name, any case), and optionally only the
+ * services whose name contains one of the words, so "Педикюр" can take just the pedicures out of "Гел лак".
+ */
+export type TileSource = { group: string; only?: string[] };
+
+/** One tile per kind of service on the home page; each opens a panel with those services and their prices. */
+export const SERVICE_TILES: (Photo & { title: string; sources: TileSource[] })[] = [
+  {
+    title: "Подстригване",
+    src: "/photos/salon/podstrigvane-1.jpg",
+    alt: "Подстригване в салона",
+    sources: [{ group: "Подстригване и прически", only: ["подстригване"] }],
+  },
+  {
+    title: "Боядисване и кичури",
+    src: "/photos/salon/boyadisvane-1.jpg",
+    alt: "Нанасяне на боя за коса",
+    sources: [{ group: "Боядисване и кичури" }],
+  },
+  {
+    title: "Терапии за коса",
+    src: "/photos/salon/terapiya-3.jpg",
+    alt: "Терапия за коса на мивката",
+    sources: [{ group: "Терапии за коса" }],
+  },
+  {
+    title: "Прически и стайлинг",
+    src: "/photos/salon/pricheska-1.jpg",
+    alt: "Прическа в салона",
+    sources: [
+      { group: "Подстригване и прически", only: ["прическа", "сешоар + измиване"] },
+      { group: "Къдрене и изправяне" },
+    ],
+  },
+  {
+    title: "Маникюр",
+    src: "/photos/salon/manikyur-2.jpg",
+    alt: "Маникюр в салона",
+    sources: [
+      { group: "Гел лак", only: ["маникюр", "сваляне"] },
+      { group: "Ноктопластика" },
+      { group: "Маникюр и педикюр", only: ["маникюр"] },
+      { group: "Декорации на нокти" },
+      { group: "Други услуги", only: ["ръце"] },
+    ],
+  },
+  {
+    title: "Педикюр",
+    src: "/photos/salon/pedikyur-1.jpg",
+    alt: "Педикюр в салона",
+    sources: [
+      { group: "Гел лак", only: ["педикюр"] },
+      { group: "Маникюр и педикюр", only: ["педикюр"] },
+      { group: "Други услуги", only: ["ходила"] },
+    ],
+  },
 ];
 
 /**
