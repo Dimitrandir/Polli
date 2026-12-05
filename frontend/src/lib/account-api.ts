@@ -2,7 +2,14 @@
 
 import { request, type Booking } from "./api";
 
-export type AccountUser = { email: string; name: string; has_profile: boolean; unread_messages: number };
+export type AccountUser = {
+  email: string;
+  name: string;
+  /** For the greeting and the header; "" when the client has not given a name yet. */
+  first_name?: string;
+  has_profile: boolean;
+  unread_messages: number;
+};
 export type AccountSession = { authenticated: boolean; user: AccountUser | null; google_client_id: string };
 
 export type ReminderChannel = "email" | "none";

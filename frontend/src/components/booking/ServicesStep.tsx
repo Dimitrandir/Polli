@@ -21,6 +21,7 @@ import { Collapsible } from "../ui/Collapsible";
 import { SearchField } from "../ui/SearchField";
 import { ParallelChoice, SpecialistPicker } from "./SpecialistChoice";
 import { StepHeading } from "./StepHeading";
+import { WelcomeBack } from "./WelcomeBack";
 
 /** The group with only the services the specialist performs; all of them for "no preference". */
 function forSpecialist(group: ServiceGroup, specialist: number | null): ServiceGroup {
@@ -80,6 +81,8 @@ export function ServicesStep({
         title="Специалист и услуги"
         hint="Цените зависят от специалиста, затова първо изберете при кого. В една резервация може да има няколко услуги."
       />
+
+      <WelcomeBack categories={categories} state={state} dispatch={dispatch} />
 
       <SearchField value={query} onChange={setQuery} className="mb-6" />
 

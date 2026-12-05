@@ -94,3 +94,17 @@ export function salonHour(iso: string): number {
 export function icsStamp(iso: string): string {
   return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
+
+/** "12 октомври", or "12 октомври 2025" when it is not this year (salon time). */
+export function formatDayMonth(iso: string, now: Date = new Date()): string {
+  const year = (d: Date) => new Intl.DateTimeFormat("en-CA", { year: "numeric", timeZone: SALON_TZ }).format(d);
+  const sameYear = year(new Date(iso)) === year(now);
+  return new Intl.DateTimeFormat(LOCALE, {
+    day: "numeric",
+    month: "long",
+    ...(sameYear ? {} : { year: "numeric" }),
+    timeZone: SALON_TZ,
+  })
+    .format(new Date(iso))
+    .replace(/\s*г\.?$/, "");
+}

@@ -16,6 +16,14 @@ from .services import AuthError, any_code_allowed, send_login_code, user_for_ema
 
 BACKEND = "django.contrib.auth.backends.ModelBackend"
 
+# A client stays logged in on their phone for half a year after the last visit to the site.
+CLIENT_SESSION_SECONDS = 180 * 24 * 60 * 60
+
+
+def _client_login(request, user):
+    login(request, user, backend=BACKEND)
+    request.session.set_expiry(CLIENT_SESSION_SECONDS)
+
 
 class IsClientUser(permissions.BasePermission):
     """A logged-in client. Staff accounts use the staff side (/personal) instead."""
@@ -37,6 +45,7 @@ def session_payload(user):
     payload["user"] = {
         "email": user.email,
         "name": client.full_name if client else user.get_full_name(),
+        "first_name": (client.first_name if client else user.first_name).strip(),
         "has_profile": client is not None,
         "unread_messages": unread,
     }
@@ -52,7 +61,11 @@ class SessionView(APIView):
     """Who is logged in. Also sets the CSRF cookie the login forms need."""
 
     def get(self, request):
-        return Response(session_payload(request.user))
+        user = request.user
+        if user.is_authenticated and not user.is_staff:
+            # Each visit pushes the end of the login further away, so regular clients never have to log in again.
+            request.session.set_expiry(CLIENT_SESSION_SECONDS)
+        return Response(session_payload(user))
 
 
 class EmailSerializer(serializers.Serializer):
@@ -91,7 +104,7 @@ class EmailCodeLoginView(APIView):
             user = verify_login_code(data.validated_data["email"], data.validated_data["code"])
         except AuthError as exc:
             return _error(exc)
-        login(request, user, backend=BACKEND)
+        _client_login(request, user)
         return Response(session_payload(user))
 
 
@@ -107,7 +120,7 @@ class GoogleLoginView(APIView):
             user = user_for_email(**info)
         except AuthError as exc:
             return _error(exc)
-        login(request, user, backend=BACKEND)
+        _client_login(request, user)
         return Response(session_payload(user))
 
 
