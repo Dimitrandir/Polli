@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Category } from "@/lib/api";
 import { categories, service } from "@/test/fixtures";
 
-import { itemRange, menuItems, normalize, searchMenu, serviceLabel, toggleId } from "./services";
+import { itemRange, menuItems, normalize, searchMenu, serviceLabel, tileMenu, toggleId } from "./services";
 
 const short = service({ id: 10, name: "Кичури", option: "на половината коса", price: "67.00", specialists: [] });
 const whole = service({ id: 11, name: "Кичури", option: "на цялата коса", price: "82.00", specialists: [] });
@@ -47,5 +47,29 @@ describe("toggleId", () => {
     expect([...toggleId(ids, 2)]).toEqual([1, 2]);
     expect([...toggleId(ids, 1)]).toEqual([]);
     expect([...ids]).toEqual([1]);
+  });
+});
+
+describe("tileMenu", () => {
+  const manicure = service({ id: 20, name: "Маникюр с гел лак", specialists: [] });
+  const pedicure = service({ id: 21, name: "Педикюр с гел лак", specialists: [] });
+  const cats: Category[] = [
+    { id: 1, name: "Коса", slug: "kosa", groups: [group] },
+    { id: 2, name: "Нокти", slug: "nokti", groups: [{ id: 6, name: "Гел лак", description: "", services: [manicure, pedicure] }] },
+  ];
+
+  it("takes whole groups by name, in the order of the sources", () => {
+    const menu = tileMenu(cats, [{ group: "гел лак" }, { group: "Боядисване и кичури" }]);
+    expect(menu.map((g) => g.group.id)).toEqual([6, 5]);
+  });
+
+  it("keeps only the services whose name has one of the words, and drops missing or empty groups", () => {
+    const menu = tileMenu(cats, [
+      { group: "Гел лак", only: ["педикюр"] },
+      { group: "Няма такава" },
+      { group: "Боядисване и кичури", only: ["балеаж"] },
+    ]);
+    expect(menu).toHaveLength(1);
+    expect(menu[0].items.map((i) => i.name)).toEqual(["Педикюр с гел лак"]);
   });
 });

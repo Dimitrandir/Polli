@@ -109,7 +109,7 @@ export function ServicesCatalog({ categories }: { categories: Category[] }) {
   );
 }
 
-function ServiceRow({ item }: { item: MenuItem }) {
+export function ServiceRow({ item }: { item: MenuItem }) {
   const single = item.options.length === 1 ? item.options[0] : null;
   return (
     <li className="py-4">

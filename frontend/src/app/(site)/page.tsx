@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { content } from "@/lib/content";
 import { PhotoMarquee } from "@/components/site/PhotoMarquee";
+import { ServiceTiles } from "@/components/site/ServiceTiles";
 import { LOOKS, POLI_PORTRAIT, SERVICE_TILES, STRIP_PHOTOS } from "@/lib/photos";
 import { openNowLabel } from "@/lib/site";
 
@@ -23,7 +24,7 @@ function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
 }
 
 export default async function Home() {
-  const salon = await content.salon();
+  const [salon, categories] = await Promise.all([content.salon(), content.categories()]);
   const openNow = salon ? openNowLabel(salon.opening_hours) : null;
   return (
     <main className="mx-auto max-w-7xl px-4 sm:px-8">
@@ -121,27 +122,7 @@ export default async function Home() {
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
-        <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-          {SERVICE_TILES.map((tile) => (
-            <Link
-              key={tile.title}
-              href="/uslugi"
-              className="group relative aspect-[3/4] overflow-hidden rounded-[1.5rem] bg-surface-2 ring-1 ring-line sm:rounded-[2rem]"
-            >
-              <Image
-                src={tile.src}
-                alt={tile.alt}
-                fill
-                unoptimized
-                sizes="(min-width: 1024px) 33vw, 50vw"
-                className="object-cover transition duration-700 group-hover:scale-[1.04]"
-              />
-              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent p-4 pt-16 font-display text-2xl font-semibold leading-tight text-white sm:p-6 sm:pt-20 sm:text-3xl">
-                {tile.title}
-              </span>
-            </Link>
-          ))}
-        </div>
+        <ServiceTiles tiles={SERVICE_TILES} categories={categories} />
       </section>
 
       <section className="grid items-center gap-10 pb-24 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-16">
