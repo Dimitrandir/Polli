@@ -46,6 +46,7 @@ import { MonthPicker } from "./MonthPicker";
 import { NewBookingSheet, type NewBookingDraft } from "./NewBookingSheet";
 import { OnlineDaySheet } from "./OnlineBlocks";
 import { MenuItem, MessagesBubble, SectionLinks, useUnread } from "./StaffNav";
+import { NewBookingAlert } from "./NewBookingAlert";
 import { PX, TimeGrid, type GridColumn } from "./TimeGrid";
 import { TimeOffSheet } from "./TimeOffSheet";
 
@@ -616,6 +617,13 @@ export function DayCalendar({
         <Plus size={32} />
       </button>
       <MessagesBubble unread={unread} />
+      <NewBookingAlert
+        onNew={() => void load()}
+        onShow={(day) => {
+          setView("day");
+          setDate(day);
+        }}
+      />
 
       {selected && (
         <BookingSheet

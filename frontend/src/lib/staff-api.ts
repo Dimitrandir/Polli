@@ -260,6 +260,18 @@ export type Inbox = { unread_total: number; conversations: Conversation[] };
 
 const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
 
+/** A visit a client booked online, for the alert on the salon tablet. */
+export type NewOnlineBooking = {
+  id: number;
+  client: string;
+  date: string;
+  start: string;
+  summary: string;
+  created_at: string;
+};
+
+export type NewBookings = { now: string; bookings: NewOnlineBooking[] };
+
 export const staffApi = {
   session: () => request<StaffSession>("/staff/session"),
   login: (username: string, password: string) =>
@@ -327,4 +339,6 @@ export const staffApi = {
   sendMessage: (clientId: number, text: string) =>
     request<Message>(`/staff/clients/${clientId}/messages`, json("POST", { text })),
   inbox: () => request<Inbox>("/staff/messages"),
+  newBookings: (since?: string) =>
+    request<NewBookings>(since ? `/staff/new-bookings?since=${encodeURIComponent(since)}` : "/staff/new-bookings"),
 };

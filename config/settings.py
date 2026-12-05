@@ -162,6 +162,9 @@ LOGIN_CODE_MAX_ATTEMPTS = 5
 # Set LOGIN_ANY_CODE=false (or DJANGO_DEBUG=false) before going live.
 _login_any_code = os.environ.get("LOGIN_ANY_CODE", "").strip()
 LOGIN_ANY_CODE = env_bool("LOGIN_ANY_CODE") if _login_any_code else None
+# Testing only: this one fixed code (6–8 digits) logs in with any email, next to the real emailed codes.
+# Empty = off. Remove it from .env before going live.
+LOGIN_TEST_CODE = os.environ.get("LOGIN_TEST_CODE", "").strip()
 # Bump when the privacy policy changes; every consent records the version it was given for.
 PRIVACY_POLICY_VERSION = os.environ.get("PRIVACY_POLICY_VERSION", "2026-10")
 # Public address of the site, used in links inside emails.

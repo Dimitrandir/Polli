@@ -37,6 +37,12 @@ def any_code_allowed():
     return settings.DEBUG if flag is None else flag
 
 
+def test_code_matches(code):
+    """Testing: the fixed LOGIN_TEST_CODE from the settings logs in with any email."""
+    test_code = settings.LOGIN_TEST_CODE
+    return bool(test_code) and hmac.compare_digest(code.encode(), test_code.encode())
+
+
 def send_login_code(email, now=None):
     now = now or timezone.now()
     email = normalize_email(email)
@@ -65,6 +71,8 @@ def verify_login_code(email, code, now=None):
     if any_code_allowed():
         if not code:
             raise AuthError("Въведете код.")
+        return user_for_email(email)
+    if test_code_matches(code):
         return user_for_email(email)
     ttl = timedelta(minutes=settings.LOGIN_CODE_TTL_MINUTES)
     login_code = LoginCode.objects.filter(email=email, used_at__isnull=True, created_at__gte=now - ttl).first()

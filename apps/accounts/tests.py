@@ -182,3 +182,27 @@ class GoogleLoginTests(AccountTestCase):
         response = self.google(self.TOKEN)
         self.assertEqual(response.status_code, 400)
         self.assertIn("не е настроен", response.json()["detail"])
+
+
+@override_settings(LOGIN_ANY_CODE=False, LOGIN_TEST_CODE="83898389")
+class TestCodeLoginTests(AccountTestCase):
+    def test_fixed_test_code_logs_in_with_any_email(self):
+        response = self.verify("83898389", "nova@example.com")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(self.session()["user"]["email"], "nova@example.com")
+
+    def test_emailed_codes_still_work(self):
+        self.request_code()
+        self.assertEqual(self.verify(self.sent_code()).status_code, 200)
+
+    def test_other_codes_are_refused(self):
+        self.request_code()
+        self.assertEqual(self.verify("83898388").status_code, 400)
+
+    def test_staff_still_cannot_use_client_login(self):
+        User.objects.create_user("poli", email="poli@example.com", password="x", is_staff=True)
+        self.assertEqual(self.verify("83898389", "poli@example.com").status_code, 400)
+
+    @override_settings(LOGIN_TEST_CODE="")
+    def test_off_when_empty(self):
+        self.assertEqual(self.verify("83898389").status_code, 400)

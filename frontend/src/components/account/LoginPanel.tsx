@@ -115,14 +115,14 @@ export function LoginPanel({ next }: { next?: string }) {
                 required
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                pattern="\d{6}"
-                maxLength={6}
+                pattern="\d{6,8}"
+                maxLength={8}
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
                 className={`${inputClass} text-center font-mono text-2xl tracking-[0.5em]`}
               />
             </label>
-            <Button type="submit" disabled={busy || code.length !== 6} className="w-full">
+            <Button type="submit" disabled={busy || code.length < 6} className="w-full">
               {busy && <LoaderCircle className="size-4 animate-spin" />}
               Влез
             </Button>
