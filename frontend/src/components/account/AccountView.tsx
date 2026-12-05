@@ -1,11 +1,22 @@
 "use client";
 
-import { ArrowRight, Download, LogOut, MessageCircle, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  Download,
+  LogOut,
+  MessageCircle,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { accountApi, EXPORT_URL, type Profile, type ProfileChanges } from "@/lib/account-api";
+import {
+  accountApi,
+  EXPORT_URL,
+  type Profile,
+  type ProfileChanges,
+} from "@/lib/account-api";
 import { ApiError, type Booking } from "@/lib/api";
 import { disablePush } from "@/lib/push";
 
@@ -14,16 +25,28 @@ import { Button } from "../ui/Button";
 import { Skeleton } from "../ui/Skeleton";
 import { ProfileForm, type SpecialistOption } from "./ProfileForm";
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="mt-12">
-      <h2 className="mb-5 font-display text-3xl font-semibold text-ink">{title}</h2>
+      <h2 className="mb-5 font-display text-3xl font-semibold text-ink">
+        {title}
+      </h2>
       {children}
     </section>
   );
 }
 
-export function AccountView({ specialists }: { specialists: SpecialistOption[] }) {
+export function AccountView({
+  specialists,
+}: {
+  specialists: SpecialistOption[];
+}) {
   const router = useRouter();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -39,11 +62,20 @@ export function AccountView({ specialists }: { specialists: SpecialistOption[] }
           return;
         }
         setUnread(session.user?.unread_messages ?? 0);
-        const [p, b] = await Promise.all([accountApi.profile(), accountApi.bookings()]);
+        const [p, b] = await Promise.all([
+          accountApi.profile(),
+          accountApi.bookings(),
+        ]);
         setProfile(p);
         setBookings(b);
       })
-      .catch((e: unknown) => setError(e instanceof ApiError ? e.message : "Нещо се обърка. Опитайте отново."));
+      .catch((e: unknown) =>
+        setError(
+          e instanceof ApiError
+            ? e.message
+            : "Нещо се обърка. Опитайте отново.",
+        ),
+      );
   }, [router]);
 
   async function save(changes: ProfileChanges) {
@@ -51,7 +83,18 @@ export function AccountView({ specialists }: { specialists: SpecialistOption[] }
       setProfile(await accountApi.updateProfile(changes));
       return null;
     } catch (e) {
-      return e instanceof ApiError ? e.message : "Нещо се обърка. Опитайте отново.";
+      return e instanceof ApiError
+        ? e.message
+        : "Нещо се обърка. Опитайте отново.";
+    }
+  }
+
+  async function moveSeen(id: number) {
+    try {
+      const updated = await accountApi.moveSeen(id);
+      setBookings((all) => all.map((b) => (b.id === id ? updated : b)));
+    } catch {
+      // Nothing lost: the notice stays and can be tapped again.
     }
   }
 
@@ -72,13 +115,18 @@ export function AccountView({ specialists }: { specialists: SpecialistOption[] }
       router.replace("/");
       router.refresh();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Нещо се обърка. Опитайте отново.");
+      setError(
+        e instanceof ApiError ? e.message : "Нещо се обърка. Опитайте отново.",
+      );
     }
   }
 
   if (error) {
     return (
-      <p role="alert" className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">
+      <p
+        role="alert"
+        className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger"
+      >
         {error}
       </p>
     );
@@ -88,19 +136,30 @@ export function AccountView({ specialists }: { specialists: SpecialistOption[] }
   if (!profile.complete) {
     return (
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent">Профил</p>
-        <h1 className="mt-2 font-display text-5xl font-semibold text-ink">Довършете профила си</h1>
-        <p className="mt-3 mb-8 text-ink-soft">
-          Трябват ни име и телефон, за да ви записваме часове и да се свържем с вас при нужда.
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent">
+          Профил
         </p>
-        <ProfileForm profile={profile} specialists={specialists} onSave={save} />
+        <h1 className="mt-2 font-display text-5xl font-semibold text-ink">
+          Довършете профила си
+        </h1>
+        <p className="mt-3 mb-8 text-ink-soft">
+          Трябват ни име и телефон, за да ви записваме часове и да се свържем с
+          вас при нужда.
+        </p>
+        <ProfileForm
+          profile={profile}
+          specialists={specialists}
+          onSave={save}
+        />
       </div>
     );
   }
 
   const now = Date.now();
   const upcoming = bookings
-    .filter((b) => b.status === "confirmed" && new Date(b.start).getTime() > now)
+    .filter(
+      (b) => b.status === "confirmed" && new Date(b.start).getTime() > now,
+    )
     .sort((a, b) => a.start.localeCompare(b.start));
   const past = bookings.filter((b) => !upcoming.includes(b));
 
@@ -108,8 +167,12 @@ export function AccountView({ specialists }: { specialists: SpecialistOption[] }
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent">Профил</p>
-          <h1 className="mt-2 font-display text-5xl font-semibold text-ink">Здравейте, {profile.first_name}</h1>
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent">
+            Профил
+          </p>
+          <h1 className="mt-2 font-display text-5xl font-semibold text-ink">
+            Здравейте, {profile.first_name}
+          </h1>
         </div>
         <Button variant="ghost" onClick={logout}>
           <LogOut className="size-4" /> Изход
@@ -124,7 +187,9 @@ export function AccountView({ specialists }: { specialists: SpecialistOption[] }
           <MessageCircle className="size-6" />
         </span>
         <span className="flex-1">
-          <span className="block font-semibold text-ink">Съобщения със салона</span>
+          <span className="block font-semibold text-ink">
+            Съобщения със салона
+          </span>
           <span className="block text-sm text-ink-soft">
             {unread === 0
               ? "Пишете ни за час, цвят или въпрос"
@@ -133,7 +198,11 @@ export function AccountView({ specialists }: { specialists: SpecialistOption[] }
                 : `Имате ${unread} нови съобщения`}
           </span>
         </span>
-        {unread > 0 && <span className="rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold text-accent-ink">{unread}</span>}
+        {unread > 0 && (
+          <span className="rounded-full bg-accent px-2.5 py-0.5 text-sm font-semibold text-accent-ink">
+            {unread}
+          </span>
+        )}
         <ArrowRight className="size-5 text-ink-soft" />
       </Link>
 
@@ -141,7 +210,10 @@ export function AccountView({ specialists }: { specialists: SpecialistOption[] }
         {upcoming.length === 0 ? (
           <div className="flex flex-wrap items-center gap-4 text-ink-soft">
             Нямате запазени часове.
-            <Link href="/rezervacia" className="font-semibold text-ink underline underline-offset-4">
+            <Link
+              href="/rezervacia"
+              className="font-semibold text-ink underline underline-offset-4"
+            >
               Запазете час
             </Link>
           </div>
@@ -149,7 +221,7 @@ export function AccountView({ specialists }: { specialists: SpecialistOption[] }
           <div className="space-y-4">
             {upcoming.map((b) => (
               <div key={b.id}>
-                <BookingCard booking={b} />
+                <BookingCard booking={b} onMoveSeen={() => moveSeen(b.id)} />
                 <Link
                   href={`/rezervacia/${b.cancel_token}`}
                   className="mt-2 inline-block text-sm font-semibold text-ink-soft underline underline-offset-4"
@@ -173,13 +245,18 @@ export function AccountView({ specialists }: { specialists: SpecialistOption[] }
       )}
 
       <Section title="Моите данни">
-        <ProfileForm profile={profile} specialists={specialists} onSave={save} />
+        <ProfileForm
+          profile={profile}
+          specialists={specialists}
+          onSave={save}
+        />
       </Section>
 
       <Section title="Поверителност">
         <p className="mb-5 max-w-2xl text-ink-soft">
-          Можете да изтеглите всичко, което пазим за вас, или да изтриете профила си. При изтриване посещенията остават
-          в статистиката на салона, но без име, телефон и имейл.
+          Можете да изтеглите всичко, което пазим за вас, или да изтриете
+          профила си. При изтриване посещенията остават в статистиката на
+          салона, но без име, телефон и имейл.
         </p>
         <div className="flex flex-wrap gap-3">
           <a
@@ -188,7 +265,11 @@ export function AccountView({ specialists }: { specialists: SpecialistOption[] }
           >
             <Download className="size-4" /> Изтегли моите данни
           </a>
-          <Button variant="ghost" onClick={deleteAccount} className="text-danger">
+          <Button
+            variant="ghost"
+            onClick={deleteAccount}
+            className="text-danger"
+          >
             <Trash2 className="size-4" /> Изтрий профила
           </Button>
         </div>

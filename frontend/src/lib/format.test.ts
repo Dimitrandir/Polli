@@ -37,7 +37,11 @@ describe("format", () => {
     expect(addDays("2026-10-31", 1)).toBe("2026-11-01");
     expect(startOfWeek("2026-10-18")).toBe("2026-10-12"); // Sunday -> Monday
     expect(startOfWeek("2026-10-19")).toBe("2026-10-19");
-    expect(weekdayParts("2026-10-19")).toEqual({ weekday: "пн", day: "19", month: "окт" });
+    expect(weekdayParts("2026-10-19")).toEqual({
+      weekday: "пн",
+      day: "19",
+      month: "окт",
+    });
   });
 
   it("knows today's date in Sofia", () => {

@@ -10,7 +10,9 @@ export type MenuItem = {
 };
 
 /** "Кичури - на цялата коса", or just the name when the service has no options. */
-export function serviceLabel(service: Pick<Service, "name" | "option">): string {
+export function serviceLabel(
+  service: Pick<Service, "name" | "option">,
+): string {
   return service.option ? `${service.name} - ${service.option}` : service.name;
 }
 
@@ -24,7 +26,12 @@ export function menuItems(group: ServiceGroup): MenuItem[] {
       item.options.push(service);
       if (!item.description) item.description = service.description;
     } else {
-      items.set(key, { key, name: service.name, description: service.description, options: [service] });
+      items.set(key, {
+        key,
+        name: service.name,
+        description: service.description,
+        options: [service],
+      });
     }
   }
   return [...items.values()];
@@ -32,14 +39,30 @@ export function menuItems(group: ServiceGroup): MenuItem[] {
 
 /** Lower case and without accents, so "КИЧУРИ" and "кичури" match. */
 export function normalize(text: string): string {
-  return text.toLocaleLowerCase("bg").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+  return text
+    .toLocaleLowerCase("bg")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 /** Every word of the query appears in the service, its options, its group or its category. */
-export function matches(item: MenuItem, query: string, context: string[] = []): boolean {
+export function matches(
+  item: MenuItem,
+  query: string,
+  context: string[] = [],
+): boolean {
   const words = normalize(query).split(" ").filter(Boolean);
   if (!words.length) return true;
-  const haystack = normalize([item.name, item.description, ...item.options.map((o) => o.option), ...context].join(" "));
+  const haystack = normalize(
+    [
+      item.name,
+      item.description,
+      ...item.options.map((o) => o.option),
+      ...context,
+    ].join(" "),
+  );
   return words.every((w) => haystack.includes(w));
 }
 
@@ -51,7 +74,9 @@ export function searchMenu(categories: Category[], query: string) {
       groups: category.groups
         .map((group) => ({
           group,
-          items: menuItems(group).filter((item) => matches(item, query, [group.name, category.name])),
+          items: menuItems(group).filter((item) =>
+            matches(item, query, [group.name, category.name]),
+          ),
         }))
         .filter((g) => g.items.length > 0),
     }))
@@ -82,7 +107,10 @@ export function toggleId(ids: Set<number>, id: number): Set<number> {
  * of the price list and may keep only the services whose name contains one of its words. Groups that are missing
  * or end up empty are left out.
  */
-export function tileMenu(categories: Category[], sources: { group: string; only?: string[] }[]) {
+export function tileMenu(
+  categories: Category[],
+  sources: { group: string; only?: string[] }[],
+) {
   const groups = categories.flatMap((c) => c.groups);
   return sources
     .map(({ group: name, only }) => {

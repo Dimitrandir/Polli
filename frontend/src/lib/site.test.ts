@@ -106,10 +106,22 @@ describe("openNowLabel", () => {
 
   it("tells whether the salon is open now, in Sofia time", () => {
     // Friday 4 December 2026; Sofia is UTC+2 in winter.
-    expect(openNowLabel(hours, new Date("2026-12-04T07:00:00Z"))).toEqual({ open: false, text: "Отваря днес в 10:00" });
-    expect(openNowLabel(hours, new Date("2026-12-04T15:00:00Z"))).toEqual({ open: true, text: "Отворено до 19:00" });
-    expect(openNowLabel(hours, new Date("2026-12-04T17:20:00Z"))).toEqual({ open: false, text: "Отваря утре в 10:00" });
-    expect(openNowLabel(hours, new Date("2026-12-05T08:00:00Z"))).toEqual({ open: true, text: "Отворено до 17:00" });
+    expect(openNowLabel(hours, new Date("2026-12-04T07:00:00Z"))).toEqual({
+      open: false,
+      text: "Отваря днес в 10:00",
+    });
+    expect(openNowLabel(hours, new Date("2026-12-04T15:00:00Z"))).toEqual({
+      open: true,
+      text: "Отворено до 19:00",
+    });
+    expect(openNowLabel(hours, new Date("2026-12-04T17:20:00Z"))).toEqual({
+      open: false,
+      text: "Отваря утре в 10:00",
+    });
+    expect(openNowLabel(hours, new Date("2026-12-05T08:00:00Z"))).toEqual({
+      open: true,
+      text: "Отворено до 17:00",
+    });
     // Saturday evening: Sunday is a day off.
     expect(openNowLabel(hours, new Date("2026-12-05T16:00:00Z"))).toEqual({
       open: false,

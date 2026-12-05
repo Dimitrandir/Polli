@@ -3,8 +3,14 @@
 import { useEffect, useRef } from "react";
 
 type GoogleIdentity = {
-  initialize: (options: { client_id: string; callback: (response: { credential: string }) => void }) => void;
-  renderButton: (element: HTMLElement, options: Record<string, unknown>) => void;
+  initialize: (options: {
+    client_id: string;
+    callback: (response: { credential: string }) => void;
+  }) => void;
+  renderButton: (
+    element: HTMLElement,
+    options: Record<string, unknown>,
+  ) => void;
 };
 
 declare global {
@@ -18,7 +24,9 @@ const SCRIPT_SRC = "https://accounts.google.com/gsi/client";
 function loadScript(): Promise<void> {
   if (window.google?.accounts) return Promise.resolve();
   return new Promise((resolve, reject) => {
-    let script = document.querySelector<HTMLScriptElement>(`script[src="${SCRIPT_SRC}"]`);
+    let script = document.querySelector<HTMLScriptElement>(
+      `script[src="${SCRIPT_SRC}"]`,
+    );
     if (!script) {
       script = document.createElement("script");
       script.src = SCRIPT_SRC;
@@ -26,12 +34,20 @@ function loadScript(): Promise<void> {
       document.head.appendChild(script);
     }
     script.addEventListener("load", () => resolve());
-    script.addEventListener("error", () => reject(new Error("Google script failed to load")));
+    script.addEventListener("error", () =>
+      reject(new Error("Google script failed to load")),
+    );
   });
 }
 
 /** Google's own "Sign in with Google" button. It hands back an ID token that the backend checks. */
-export function GoogleButton({ clientId, onCredential }: { clientId: string; onCredential: (credential: string) => void }) {
+export function GoogleButton({
+  clientId,
+  onCredential,
+}: {
+  clientId: string;
+  onCredential: (credential: string) => void;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const callback = useRef(onCredential);
   callback.current = onCredential;
@@ -42,7 +58,10 @@ export function GoogleButton({ clientId, onCredential }: { clientId: string; onC
       .then(() => {
         const google = window.google;
         if (cancelled || !google || !container.current) return;
-        google.accounts.id.initialize({ client_id: clientId, callback: (r) => callback.current(r.credential) });
+        google.accounts.id.initialize({
+          client_id: clientId,
+          callback: (r) => callback.current(r.credential),
+        });
         google.accounts.id.renderButton(container.current, {
           theme: "outline",
           size: "large",

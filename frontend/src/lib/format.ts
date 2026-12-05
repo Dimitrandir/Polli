@@ -3,7 +3,10 @@
 export const SALON_TZ = "Europe/Sofia";
 const LOCALE = "bg-BG";
 
-const priceFormat = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "EUR" });
+const priceFormat = new Intl.NumberFormat(LOCALE, {
+  style: "currency",
+  currency: "EUR",
+});
 
 export function formatPrice(value: string | number): string {
   return priceFormat.format(typeof value === "string" ? Number(value) : value);
@@ -18,14 +21,17 @@ export function formatDuration(minutes: number): string {
 }
 
 export function formatTime(iso: string): string {
-  return new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", timeZone: SALON_TZ }).format(
-    new Date(iso),
-  );
+  return new Intl.DateTimeFormat(LOCALE, {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: SALON_TZ,
+  }).format(new Date(iso));
 }
 
 /** "Понеделник, 19 октомври" (only the first letter is capitalised, as Bulgarian requires). */
 export function formatLongDate(isoOrDate: string): string {
-  const date = isoOrDate.length === 10 ? fromDateKey(isoOrDate) : new Date(isoOrDate);
+  const date =
+    isoOrDate.length === 10 ? fromDateKey(isoOrDate) : new Date(isoOrDate);
   const text = new Intl.DateTimeFormat(LOCALE, {
     weekday: "long",
     day: "numeric",
@@ -37,16 +43,38 @@ export function formatLongDate(isoOrDate: string): string {
 
 /** "18.10.2026" in salon time. */
 export function formatShortDate(iso: string): string {
-  return new Intl.DateTimeFormat(LOCALE, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: SALON_TZ })
+  return new Intl.DateTimeFormat(LOCALE, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: SALON_TZ,
+  })
     .format(new Date(iso))
     .replace(/\s*г\.?$/, "");
 }
 
-const MONTHS_SHORT = ["яну", "фев", "мар", "апр", "май", "юни", "юли", "авг", "сеп", "окт", "ное", "дек"];
+const MONTHS_SHORT = [
+  "яну",
+  "фев",
+  "мар",
+  "апр",
+  "май",
+  "юни",
+  "юли",
+  "авг",
+  "сеп",
+  "окт",
+  "ное",
+  "дек",
+];
 const WEEKDAYS_SHORT = ["нд", "пн", "вт", "ср", "чт", "пт", "сб"];
 
 /** Parts for the week strip: { weekday: "пн", day: "19", month: "окт" }. */
-export function weekdayParts(dateKey: string): { weekday: string; day: string; month: string } {
+export function weekdayParts(dateKey: string): {
+  weekday: string;
+  day: string;
+  month: string;
+} {
   const date = fromDateKey(dateKey);
   return {
     weekday: WEEKDAYS_SHORT[date.getUTCDay()],
@@ -86,18 +114,29 @@ export function startOfWeek(key: string): string {
 /** Hour of an ISO time in the salon's time zone (for grouping slots into morning/afternoon/evening). */
 export function salonHour(iso: string): number {
   return Number(
-    new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: SALON_TZ }).format(new Date(iso)),
+    new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      hourCycle: "h23",
+      timeZone: SALON_TZ,
+    }).format(new Date(iso)),
   );
 }
 
 /** Compact UTC timestamp for .ics files: 20261019T060000Z */
 export function icsStamp(iso: string): string {
-  return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  return new Date(iso)
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
 }
 
 /** "12 октомври", or "12 октомври 2025" when it is not this year (salon time). */
 export function formatDayMonth(iso: string, now: Date = new Date()): string {
-  const year = (d: Date) => new Intl.DateTimeFormat("en-CA", { year: "numeric", timeZone: SALON_TZ }).format(d);
+  const year = (d: Date) =>
+    new Intl.DateTimeFormat("en-CA", {
+      year: "numeric",
+      timeZone: SALON_TZ,
+    }).format(d);
   const sameYear = year(new Date(iso)) === year(now);
   return new Intl.DateTimeFormat(LOCALE, {
     day: "numeric",

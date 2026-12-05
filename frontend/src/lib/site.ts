@@ -55,20 +55,37 @@ const SOFIA_TIME = new Intl.DateTimeFormat("en-GB", {
   hourCycle: "h23",
 });
 const SHORT_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const DAY_NAMES = ["понеделник", "вторник", "сряда", "четвъртък", "петък", "събота", "неделя"];
+const DAY_NAMES = [
+  "понеделник",
+  "вторник",
+  "сряда",
+  "четвъртък",
+  "петък",
+  "събота",
+  "неделя",
+];
 
 /**
  * Whether the salon is open right now, in Sofia time: "Отворено до 19:00", "Отваря днес в 10:00",
  * "Отваря утре в 10:00" or "Отваря в понеделник в 10:00". Null when no hours are known.
  */
-export function openNowLabel(hours: OpeningHours[], now: Date = new Date()): { open: boolean; text: string } | null {
+export function openNowLabel(
+  hours: OpeningHours[],
+  now: Date = new Date(),
+): { open: boolean; text: string } | null {
   if (!hours.length) return null;
-  const parts = Object.fromEntries(SOFIA_TIME.formatToParts(now).map((p) => [p.type, p.value]));
+  const parts = Object.fromEntries(
+    SOFIA_TIME.formatToParts(now).map((p) => [p.type, p.value]),
+  );
   const today = SHORT_DAYS.indexOf(parts.weekday);
   const time = `${parts.hour}:${parts.minute}`;
   const sorted = (day: number) =>
-    hours.filter((h) => h.weekday === day).sort((a, b) => a.start_time.localeCompare(b.start_time));
-  const current = sorted(today).find((h) => h.start_time <= time && time < h.end_time);
+    hours
+      .filter((h) => h.weekday === day)
+      .sort((a, b) => a.start_time.localeCompare(b.start_time));
+  const current = sorted(today).find(
+    (h) => h.start_time <= time && time < h.end_time,
+  );
   if (current) return { open: true, text: `Отворено до ${current.end_time}` };
   const later = sorted(today).find((h) => time < h.start_time);
   if (later) return { open: false, text: `Отваря днес в ${later.start_time}` };

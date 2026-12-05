@@ -41,6 +41,7 @@ api_urlpatterns = [
     path("me/export/", clients_api.ExportView.as_view(), name="me-export"),
     path("me/messages/", clients_api.MyMessagesView.as_view(), name="me-messages"),
     path("me/bookings/", bookings_api.MyBookingsView.as_view(), name="my-bookings"),
+    path("me/bookings/<int:pk>/move-seen/", bookings_api.MyBookingMoveSeenView.as_view(), name="my-booking-move-seen"),
     path("salon/", salon_api.SalonInfoView.as_view(), name="salon"),
     path("articles/", content_api.ArticleListView.as_view(), name="article-list"),
     path("articles/<str:slug>/", content_api.ArticleDetailView.as_view(), name="article-detail"),

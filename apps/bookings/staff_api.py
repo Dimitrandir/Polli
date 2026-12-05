@@ -33,7 +33,7 @@ from . import emails
 from .availability import BookingError, ItemRequest
 from .history import history, record, when
 from .models import OCCUPYING_STATUSES, Booking, BookingItem, BookingSource, BookingStatus, CancelledBy
-from .services import cancel_booking, create_booking, online_booking_summary
+from .services import cancel_booking, create_booking, online_booking_summary, push_moved
 
 CLIENT_SEARCH_LIMIT = 20
 RECENT_CLIENTS = 30
@@ -708,7 +708,9 @@ class StaffBookingMoveView(APIView):
             if target != source:
                 text += f" (от {source.name} при {target.name})"
             record(booking, text, user=request.user)
+            booking.note_moved(old_start)
             emails.booking_moved(booking, old_start)
+            push_moved(booking)
         return Response(_serialize(request, _bookings().get(pk=pk)))
 
 

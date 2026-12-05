@@ -15,7 +15,9 @@ const inputClass =
 
 /** Only paths on this site, so a crafted link cannot send the client elsewhere after login. */
 function safeNext(next?: string) {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/profil";
+  return next && next.startsWith("/") && !next.startsWith("//")
+    ? next
+    : "/profil";
 }
 
 export function LoginPanel({ next }: { next?: string }) {
@@ -32,7 +34,11 @@ export function LoginPanel({ next }: { next?: string }) {
   useEffect(() => {
     accountApi
       .session()
-      .then((s) => (s.authenticated ? router.replace(safeNext(next)) : setGoogleClientId(s.google_client_id)))
+      .then((s) =>
+        s.authenticated
+          ? router.replace(safeNext(next))
+          : setGoogleClientId(s.google_client_id),
+      )
       .catch(() => null);
   }, [router, next]);
 
@@ -47,7 +53,9 @@ export function LoginPanel({ next }: { next?: string }) {
     try {
       await action();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Нещо се обърка. Опитайте отново.");
+      setError(
+        e instanceof ApiError ? e.message : "Нещо се обърка. Опитайте отново.",
+      );
     } finally {
       setBusy(false);
     }
@@ -64,15 +72,22 @@ export function LoginPanel({ next }: { next?: string }) {
 
   const verify = (e: React.FormEvent) => {
     e.preventDefault();
-    void run(async () => done(await accountApi.verifyCode(email.trim(), code.trim())));
+    void run(async () =>
+      done(await accountApi.verifyCode(email.trim(), code.trim())),
+    );
   };
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent">Профил</p>
-      <h1 className="mt-2 font-display text-5xl font-semibold text-ink">Вход</h1>
+      <p className="text-xs font-semibold uppercase tracking-[0.25em] text-accent">
+        Профил
+      </p>
+      <h1 className="mt-2 font-display text-5xl font-semibold text-ink">
+        Вход
+      </h1>
       <p className="mt-3 text-ink-soft">
-        С профил виждате историята на посещенията си, пишете ни директно и записвате час по-бързо. Без пароли.
+        С профил виждате историята на посещенията си, пишете ни директно и
+        записвате час по-бързо. Без пароли.
       </p>
 
       <div className="mt-8 space-y-6 rounded-[2rem] bg-surface/60 p-6 ring-1 ring-line sm:p-8">
@@ -80,10 +95,13 @@ export function LoginPanel({ next }: { next?: string }) {
           <>
             <GoogleButton
               clientId={googleClientId}
-              onCredential={(credential) => void run(async () => done(await accountApi.google(credential)))}
+              onCredential={(credential) =>
+                void run(async () => done(await accountApi.google(credential)))
+              }
             />
             <div className="flex items-center gap-3 text-xs uppercase tracking-widest text-ink-soft">
-              <span className="h-px flex-1 bg-line" /> или <span className="h-px flex-1 bg-line" />
+              <span className="h-px flex-1 bg-line" /> или{" "}
+              <span className="h-px flex-1 bg-line" />
             </div>
           </>
         )}
@@ -91,7 +109,9 @@ export function LoginPanel({ next }: { next?: string }) {
         {!codeSent ? (
           <form onSubmit={sendCode} className="space-y-4">
             <label className="block">
-              <span className="mb-1.5 block text-sm font-semibold text-ink">Имейл</span>
+              <span className="mb-1.5 block text-sm font-semibold text-ink">
+                Имейл
+              </span>
               <input
                 type="email"
                 required
@@ -102,7 +122,11 @@ export function LoginPanel({ next }: { next?: string }) {
               />
             </label>
             <Button type="submit" disabled={busy} className="w-full">
-              {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Mail className="size-4" />}
+              {busy ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                <Mail className="size-4" />
+              )}
               Изпрати ми код
             </Button>
           </form>
@@ -110,7 +134,9 @@ export function LoginPanel({ next }: { next?: string }) {
           <form onSubmit={verify} className="space-y-4">
             {info && <p className="text-sm text-ink-soft">{info}</p>}
             <label className="block">
-              <span className="mb-1.5 block text-sm font-semibold text-ink">Код от писмото</span>
+              <span className="mb-1.5 block text-sm font-semibold text-ink">
+                Код от писмото
+              </span>
               <input
                 required
                 inputMode="numeric"
@@ -122,15 +148,28 @@ export function LoginPanel({ next }: { next?: string }) {
                 className={`${inputClass} text-center font-mono text-2xl tracking-[0.5em]`}
               />
             </label>
-            <Button type="submit" disabled={busy || code.length < 6} className="w-full">
+            <Button
+              type="submit"
+              disabled={busy || code.length < 6}
+              className="w-full"
+            >
               {busy && <LoaderCircle className="size-4 animate-spin" />}
               Влез
             </Button>
             <div className="flex justify-between text-sm">
-              <button type="button" className="text-ink-soft underline" onClick={() => setCodeSent(false)}>
+              <button
+                type="button"
+                className="text-ink-soft underline"
+                onClick={() => setCodeSent(false)}
+              >
                 Друг имейл
               </button>
-              <button type="button" className="text-ink-soft underline" disabled={busy} onClick={() => sendCode()}>
+              <button
+                type="button"
+                className="text-ink-soft underline"
+                disabled={busy}
+                onClick={() => sendCode()}
+              >
                 Изпрати нов код
               </button>
             </div>
@@ -138,7 +177,10 @@ export function LoginPanel({ next }: { next?: string }) {
         )}
 
         {error && (
-          <p role="alert" className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">
+          <p
+            role="alert"
+            className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger"
+          >
             {error}
           </p>
         )}

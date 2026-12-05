@@ -152,3 +152,21 @@ def cancel_booking(booking, *, by=CancelledBy.CLIENT, reason="", now=None, user=
     record(booking, f"Отказа часа: {reason}" if reason else "Отказа часа", user=user, who=who)
     emails.booking_cancelled(booking)
     return booking
+
+
+def push_moved(booking):
+    """A notification on the client's phone when the salon moves their visit."""
+    from apps.push.services import notify
+
+    from .history import when
+
+    user = booking.client.user
+    if not (user and booking.move_unseen):
+        return
+    notify(
+        [user],
+        title="Часът ви е преместен",
+        body=f"Новият час: {when(booking.start_at)}. Вижте подробности в профила си.",
+        url="/profil",
+        tag=f"moved-{booking.pk}",
+    )

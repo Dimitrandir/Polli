@@ -2,6 +2,7 @@
 
 from django.conf import settings
 from django.contrib.auth import login, logout
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework import permissions, serializers, status
@@ -41,6 +42,13 @@ def session_payload(user):
         return payload
     client = client_for(user)
     unread = client.messages.filter(from_client=False, read_at__isnull=True).count() if client else 0
+    moved = (
+        client.bookings.filter(
+            status="confirmed", start_at__gt=timezone.now(), moved_at__isnull=False, move_seen_at__isnull=True
+        ).count()
+        if client
+        else 0
+    )
     payload["authenticated"] = True
     payload["user"] = {
         "email": user.email,
@@ -48,6 +56,7 @@ def session_payload(user):
         "first_name": (client.first_name if client else user.first_name).strip(),
         "has_profile": client is not None,
         "unread_messages": unread,
+        "moved_bookings": moved,
     }
     return payload
 

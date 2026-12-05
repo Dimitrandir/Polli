@@ -26,16 +26,30 @@ export type Proposal = {
   booking: Booking | null;
 };
 
-export type ChatMessage = { role: "user" | "assistant"; text: string; proposals?: Proposal[] };
+export type ChatMessage = {
+  role: "user" | "assistant";
+  text: string;
+  proposals?: Proposal[];
+};
 export type Conversation = { id: string; messages: ChatMessage[] };
 
-const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  body: JSON.stringify(body),
+});
 
 export const assistantApi = {
   status: () => request<{ enabled: boolean }>("/assistant"),
-  conversation: (id: string) => request<Conversation>(`/assistant/conversations/${id}`),
+  conversation: (id: string) =>
+    request<Conversation>(`/assistant/conversations/${id}`),
   send: (conversation: string | null, message: string) =>
-    request<Conversation>("/assistant/chat", json("POST", { conversation, message })),
+    request<Conversation>(
+      "/assistant/chat",
+      json("POST", { conversation, message }),
+    ),
   confirm: (proposal: string, client: ClientDetails, consent: boolean) =>
-    request<Proposal>(`/assistant/proposals/${proposal}/confirm`, json("POST", { client, consent })),
+    request<Proposal>(
+      `/assistant/proposals/${proposal}/confirm`,
+      json("POST", { client, consent }),
+    ),
 };

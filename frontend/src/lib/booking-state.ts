@@ -30,7 +30,11 @@ export type Action =
   | { type: "toggleService"; service: Service }
   | { type: "removeService"; id: number }
   | { type: "setSpecialist"; serviceId: number; specialistId: number | null }
-  | { type: "setCategorySpecialist"; category: string; specialistId: number | null }
+  | {
+      type: "setCategorySpecialist";
+      category: string;
+      specialistId: number | null;
+    }
   | { type: "setParallel"; parallel: boolean }
   | { type: "goTo"; step: Step }
   | { type: "setWeek"; weekStart: string }
@@ -62,14 +66,22 @@ export function reducer(state: BookingState, action: Action): BookingState {
   switch (action.type) {
     case "toggleService": {
       const exists = state.selected.some((s) => s.id === action.service.id);
-      if (exists) return reducer(state, { type: "removeService", id: action.service.id });
+      if (exists)
+        return reducer(state, { type: "removeService", id: action.service.id });
       // Picking another option of the same service ("на дълга коса" instead of "на къса коса") replaces it.
-      const sibling = state.selected.find((s) => isSameService(s, action.service));
-      if (sibling) state = reducer(state, { type: "removeService", id: sibling.id });
+      const sibling = state.selected.find((s) =>
+        isSameService(s, action.service),
+      );
+      if (sibling)
+        state = reducer(state, { type: "removeService", id: sibling.id });
       if (state.selected.length >= MAX_SERVICES) return state;
       const offers = action.service.specialists;
       const picked = state.categorySpecialists[action.service.category];
-      const specialist = offers.some((o) => o.id === picked) ? picked : offers.length === 1 ? offers[0].id : null;
+      const specialist = offers.some((o) => o.id === picked)
+        ? picked
+        : offers.length === 1
+          ? offers[0].id
+          : null;
       return {
         ...state,
         ...clearTime,
@@ -91,23 +103,46 @@ export function reducer(state: BookingState, action: Action): BookingState {
       };
     }
     case "setSpecialist":
-      return { ...state, ...clearTime, specialists: { ...state.specialists, [action.serviceId]: action.specialistId } };
+      return {
+        ...state,
+        ...clearTime,
+        specialists: {
+          ...state.specialists,
+          [action.serviceId]: action.specialistId,
+        },
+      };
     case "setCategorySpecialist": {
       // Chosen services of the category move to the new specialist; the ones they don't perform are dropped.
       const id = action.specialistId;
-      let next = { ...state, categorySpecialists: { ...state.categorySpecialists, [action.category]: id } };
-      for (const s of state.selected.filter((s) => s.category === action.category)) {
+      let next = {
+        ...state,
+        categorySpecialists: {
+          ...state.categorySpecialists,
+          [action.category]: id,
+        },
+      };
+      for (const s of state.selected.filter(
+        (s) => s.category === action.category,
+      )) {
         if (id !== null && !s.specialists.some((o) => o.id === id)) {
           next = reducer(next, { type: "removeService", id: s.id });
         } else {
           const only = s.specialists.length === 1 ? s.specialists[0].id : null;
-          next = { ...next, ...clearTime, specialists: { ...next.specialists, [s.id]: id ?? only } };
+          next = {
+            ...next,
+            ...clearTime,
+            specialists: { ...next.specialists, [s.id]: id ?? only },
+          };
         }
       }
       return next;
     }
     case "setParallel":
-      return { ...state, ...clearTime, parallel: action.parallel && state.selected.length > 1 };
+      return {
+        ...state,
+        ...clearTime,
+        parallel: action.parallel && state.selected.length > 1,
+      };
     case "goTo":
       return { ...state, step: action.step };
     case "setWeek":
@@ -127,17 +162,30 @@ export function reducer(state: BookingState, action: Action): BookingState {
 
 /** Two options of one service: same group and name, e.g. "Кичури" on the whole or half of the hair. */
 export function isSameService(a: Service, b: Service): boolean {
-  return a.id !== b.id && Boolean(a.option && b.option) && a.group === b.group && a.name === b.name;
+  return (
+    a.id !== b.id &&
+    Boolean(a.option && b.option) &&
+    a.group === b.group &&
+    a.name === b.name
+  );
 }
 
 export function itemRequests(state: BookingState): ItemRequest[] {
-  return state.selected.map((s) => ({ service: s.id, specialist: state.specialists[s.id] ?? null }));
+  return state.selected.map((s) => ({
+    service: s.id,
+    specialist: state.specialists[s.id] ?? null,
+  }));
 }
 
 /** Price and duration of a service for the chosen specialist (or the cheapest/standard offer). */
 export function offerFor(service: Service, specialistId: number | null) {
   const chosen = service.specialists.find((o) => o.id === specialistId);
-  if (chosen) return { price: Number(chosen.price), duration: chosen.duration_minutes, from: false };
+  if (chosen)
+    return {
+      price: Number(chosen.price),
+      duration: chosen.duration_minutes,
+      from: false,
+    };
   const prices = service.specialists.map((o) => Number(o.price));
   const min = prices.length ? Math.min(...prices) : Number(service.price);
   const varies = prices.some((p) => p !== min);
@@ -146,10 +194,14 @@ export function offerFor(service: Service, specialistId: number | null) {
 
 /** Estimated total before a time is chosen. */
 export function estimate(state: BookingState) {
-  const offers = state.selected.map((s) => offerFor(s, state.specialists[s.id] ?? null));
+  const offers = state.selected.map((s) =>
+    offerFor(s, state.specialists[s.id] ?? null),
+  );
   const price = offers.reduce((sum, o) => sum + o.price, 0);
   const durations = offers.map((o) => o.duration);
-  const duration = state.parallel ? Math.max(0, ...durations) : durations.reduce((a, b) => a + b, 0);
+  const duration = state.parallel
+    ? Math.max(0, ...durations)
+    : durations.reduce((a, b) => a + b, 0);
   return { price, duration, from: offers.some((o) => o.from) };
 }
 
@@ -181,7 +233,8 @@ export function categorySpecialists(category: Category): SpecialistChoice[] {
   const people = new Map<number, SpecialistChoice>();
   for (const service of category.groups.flatMap((g) => g.services)) {
     if (!service.is_online_bookable) continue;
-    for (const o of service.specialists) if (!people.has(o.id)) people.set(o.id, { id: o.id, name: o.name });
+    for (const o of service.specialists)
+      if (!people.has(o.id)) people.set(o.id, { id: o.id, name: o.name });
   }
   return [...people.values()];
 }
@@ -190,8 +243,12 @@ export function categorySpecialists(category: Category): SpecialistChoice[] {
  * Whose services and prices the category shows: the specialist picked, or the only one there is.
  * undefined = the client still has to pick; null = no preference.
  */
-export function pickedSpecialist(state: BookingState, category: Category): number | null | undefined {
-  if (category.slug in state.categorySpecialists) return state.categorySpecialists[category.slug];
+export function pickedSpecialist(
+  state: BookingState,
+  category: Category,
+): number | null | undefined {
+  if (category.slug in state.categorySpecialists)
+    return state.categorySpecialists[category.slug];
   const people = categorySpecialists(category);
   return people.length === 1 ? people[0].id : undefined;
 }

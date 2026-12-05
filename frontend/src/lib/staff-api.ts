@@ -18,9 +18,17 @@ export type Interval = { start: string; end: string };
 
 export type TimeOff = Interval & { id: number; reason: string };
 
-export type StaffSpecialist = { id: number; name: string; color: string; is_online_bookable: boolean };
+export type StaffSpecialist = {
+  id: number;
+  name: string;
+  color: string;
+  is_online_bookable: boolean;
+};
 
-export type DaySpecialist = StaffSpecialist & { working: Interval[]; time_off: TimeOff[] };
+export type DaySpecialist = StaffSpecialist & {
+  working: Interval[];
+  time_off: TimeOff[];
+};
 
 export type StaffClient = {
   id: number;
@@ -77,7 +85,12 @@ export type MonthLoad = {
 };
 
 /** A day without online booking: for the whole salon (specialist null) or one specialist. */
-export type OnlineBlock = { id: number; date: string; specialist: number | null; message: string };
+export type OnlineBlock = {
+  id: number;
+  date: string;
+  specialist: number | null;
+  message: string;
+};
 
 export type OnlineBlocks = {
   from: string;
@@ -89,7 +102,12 @@ export type OnlineBlocks = {
   blocks: OnlineBlock[];
 };
 
-export type OnlineBlockChange = { dates: string[]; specialist: number | null; blocked: boolean; message?: string };
+export type OnlineBlockChange = {
+  dates: string[];
+  specialist: number | null;
+  blocked: boolean;
+  message?: string;
+};
 
 /** The day calendar's view of who cannot be booked online that day. */
 export type DayOnlineBlocks = {
@@ -128,7 +146,11 @@ export type TeamMemberChanges = Partial<{
   password: string;
 }>;
 
-export type CatalogOffer = { id: number; price: string | null; duration_minutes: number | null };
+export type CatalogOffer = {
+  id: number;
+  price: string | null;
+  duration_minutes: number | null;
+};
 
 export type CatalogService = {
   id: number;
@@ -146,8 +168,18 @@ export type CatalogService = {
   specialists: CatalogOffer[];
 };
 
-export type CatalogGroup = { id: number; name: string; is_active: boolean; services: CatalogService[] };
-export type CatalogCategory = { id: number; name: string; is_active: boolean; groups: CatalogGroup[] };
+export type CatalogGroup = {
+  id: number;
+  name: string;
+  is_active: boolean;
+  services: CatalogService[];
+};
+export type CatalogCategory = {
+  id: number;
+  name: string;
+  is_active: boolean;
+  groups: CatalogGroup[];
+};
 export type Catalog = {
   categories: CatalogCategory[];
   specialists: { id: number; name: string; is_active: boolean }[];
@@ -164,7 +196,11 @@ export type SalonSettings = {
   /** What clients see on a day without online booking. */
   online_block_message: string;
   default_online_block_message: string;
-  defaults: { max_days_ahead: number; min_notice_minutes: number; cancellation_hours: number };
+  defaults: {
+    max_days_ahead: number;
+    min_notice_minutes: number;
+    cancellation_hours: number;
+  };
   opening_hours: Hours[];
 };
 
@@ -193,7 +229,12 @@ export type WeekSchedule = {
   timezone: string;
   specialist: number | null;
   specialists: StaffSpecialist[];
-  days: { date: string; working: Interval[]; time_off: TimeOff[]; online_blocked?: boolean }[];
+  days: {
+    date: string;
+    working: Interval[];
+    time_off: TimeOff[];
+    online_blocked?: boolean;
+  }[];
   bookings: StaffBooking[];
 };
 
@@ -204,7 +245,12 @@ export type StaffService = {
   specialists: { id: number; price: string; duration_minutes: number }[];
 };
 
-export type NewClient = { first_name: string; last_name: string; phone: string; email: string };
+export type NewClient = {
+  first_name: string;
+  last_name: string;
+  phone: string;
+  email: string;
+};
 
 export type NewStaffBooking = {
   client?: number;
@@ -218,7 +264,12 @@ export type NewStaffBooking = {
   internal_note: string;
 };
 
-export type ClientNote = { id: number; text: string; created_at: string; updated_at: string };
+export type ClientNote = {
+  id: number;
+  text: string;
+  created_at: string;
+  updated_at: string;
+};
 
 export type RecentService = { service: number; last_used: string };
 
@@ -235,7 +286,13 @@ export type ClientCard = {
   is_blocked: boolean;
   blocked_reason?: string;
   created_at?: string;
-  stats?: { visits: number; no_shows: number; cancelled: number; last_visit: string | null; spent: string };
+  stats?: {
+    visits: number;
+    no_shows: number;
+    cancelled: number;
+    last_visit: string | null;
+    spent: string;
+  };
   has_account: boolean;
   preferred_specialist: string | null;
   my_notes: ClientNote[];
@@ -251,14 +308,23 @@ export type ClientCard = {
 };
 
 export type Conversation = {
-  client: { id: number; name: string; nickname: string; phone: string; phone_hidden?: boolean };
+  client: {
+    id: number;
+    name: string;
+    nickname: string;
+    phone: string;
+    phone_hidden?: boolean;
+  };
   last_message: { text: string; from_client: boolean; created_at: string };
   unread: number;
 };
 
 export type Inbox = { unread_total: number; conversations: Conversation[] };
 
-const json = (method: string, body: unknown): RequestInit => ({ method, body: JSON.stringify(body) });
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  body: JSON.stringify(body),
+});
 
 /** A visit a client booked online, for the alert on the salon tablet. */
 export type NewOnlineBooking = {
@@ -277,68 +343,122 @@ export const staffApi = {
   login: (username: string, password: string) =>
     request<StaffSession>("/staff/login", json("POST", { username, password })),
   logout: () => request<StaffSession>("/staff/logout", json("POST", {})),
-  day: (date: string) => request<DaySchedule>(`/staff/day?date=${encodeURIComponent(date)}`),
+  day: (date: string) =>
+    request<DaySchedule>(`/staff/day?date=${encodeURIComponent(date)}`),
   week: (date: string, specialist: number | null) =>
     request<WeekSchedule>(
       `/staff/week?date=${encodeURIComponent(date)}${specialist ? `&specialist=${specialist}` : ""}`,
     ),
   services: () => request<StaffService[]>("/staff/services"),
-  clients: (q: string) => request<StaffClient[]>(`/staff/clients?q=${encodeURIComponent(q)}`),
-  createBooking: (payload: NewStaffBooking) => request<StaffBooking>("/staff/bookings", json("POST", payload)),
-  updateBooking: (id: number, changes: { status?: BookingStatus; internal_note?: string }) =>
-    request<StaffBooking>(`/staff/bookings/${id}`, json("PATCH", changes)),
+  clients: (q: string) =>
+    request<StaffClient[]>(`/staff/clients?q=${encodeURIComponent(q)}`),
+  createBooking: (payload: NewStaffBooking) =>
+    request<StaffBooking>("/staff/bookings", json("POST", payload)),
+  updateBooking: (
+    id: number,
+    changes: { status?: BookingStatus; internal_note?: string },
+  ) => request<StaffBooking>(`/staff/bookings/${id}`, json("PATCH", changes)),
   cancelBooking: (id: number, reason = "") =>
-    request<StaffBooking>(`/staff/bookings/${id}/cancel`, json("POST", { reason })),
+    request<StaffBooking>(
+      `/staff/bookings/${id}/cancel`,
+      json("POST", { reason }),
+    ),
   /** Drag and drop: `item` is the grabbed service, `start` its new salon time without an offset. */
-  moveBooking: (id: number, move: { item: number; start: string; specialist: number }) =>
-    request<StaffBooking>(`/staff/bookings/${id}/move`, json("POST", move)),
-  createTimeOff: (block: { specialist: number; start: string; end: string; reason: string }) =>
-    request<TimeOff>("/staff/time-off", json("POST", block)),
-  deleteTimeOff: (id: number) => request<null>(`/staff/time-off/${id}`, { method: "DELETE" }),
+  moveBooking: (
+    id: number,
+    move: { item: number; start: string; specialist: number },
+  ) => request<StaffBooking>(`/staff/bookings/${id}/move`, json("POST", move)),
+  createTimeOff: (block: {
+    specialist: number;
+    start: string;
+    end: string;
+    reason: string;
+  }) => request<TimeOff>("/staff/time-off", json("POST", block)),
+  deleteTimeOff: (id: number) =>
+    request<null>(`/staff/time-off/${id}`, { method: "DELETE" }),
   client: (id: number) => request<ClientCard>(`/staff/clients/${id}`),
   /** What the client had lately, newest first: a new booking offers these at the top. */
-  recentServices: (id: number) => request<RecentService[]>(`/staff/clients/${id}/recent-services`),
+  recentServices: (id: number) =>
+    request<RecentService[]>(`/staff/clients/${id}/recent-services`),
   updateClient: (id: number, changes: ClientChanges) =>
     request<ClientCard>(`/staff/clients/${id}`, json("PATCH", changes)),
-  createClient: (client: NewClient) => request<StaffClient>("/staff/clients", json("POST", client)),
+  createClient: (client: NewClient) =>
+    request<StaffClient>("/staff/clients", json("POST", client)),
   booking: (id: number) => request<StaffBooking>(`/staff/bookings/${id}`),
-  month: (date: string) => request<MonthLoad>(`/staff/month?date=${encodeURIComponent(date)}`),
+  month: (date: string) =>
+    request<MonthLoad>(`/staff/month?date=${encodeURIComponent(date)}`),
   team: () => request<TeamMember[]>("/staff/team"),
-  addTeamMember: (member: TeamMemberChanges) => request<TeamMember>("/staff/team", json("POST", member)),
+  addTeamMember: (member: TeamMemberChanges) =>
+    request<TeamMember>("/staff/team", json("POST", member)),
   updateTeamMember: (id: number, changes: TeamMemberChanges) =>
     request<TeamMember>(`/staff/team/${id}`, json("PATCH", changes)),
-  setHours: (id: number, hours: Hours[]) => request<TeamMember>(`/staff/team/${id}/hours`, json("PUT", hours)),
+  setHours: (id: number, hours: Hours[]) =>
+    request<TeamMember>(`/staff/team/${id}/hours`, json("PUT", hours)),
   uploadPhoto: (id: number, file: File) => {
     const body = new FormData();
     body.append("photo", file);
-    return request<TeamMember>(`/staff/team/${id}/photo`, { method: "POST", body });
+    return request<TeamMember>(`/staff/team/${id}/photo`, {
+      method: "POST",
+      body,
+    });
   },
-  deletePhoto: (id: number) => request<TeamMember>(`/staff/team/${id}/photo`, { method: "DELETE" }),
+  deletePhoto: (id: number) =>
+    request<TeamMember>(`/staff/team/${id}/photo`, { method: "DELETE" }),
   catalog: () => request<Catalog>("/staff/catalog"),
   createService: (service: ServiceInput) =>
     request<CatalogService>("/staff/catalog/services", json("POST", service)),
   updateService: (id: number, changes: Partial<ServiceInput>) =>
-    request<CatalogService>(`/staff/catalog/services/${id}`, json("PATCH", changes)),
+    request<CatalogService>(
+      `/staff/catalog/services/${id}`,
+      json("PATCH", changes),
+    ),
   createGroup: (category: number, name: string) =>
-    request<CatalogGroup>("/staff/catalog/groups", json("POST", { category, name })),
+    request<CatalogGroup>(
+      "/staff/catalog/groups",
+      json("POST", { category, name }),
+    ),
   updateGroup: (id: number, changes: { name?: string; is_active?: boolean }) =>
-    request<CatalogGroup>(`/staff/catalog/groups/${id}`, json("PATCH", changes)),
+    request<CatalogGroup>(
+      `/staff/catalog/groups/${id}`,
+      json("PATCH", changes),
+    ),
   settings: () => request<SalonSettings>("/staff/settings"),
-  updateSettings: (changes: Partial<Omit<SalonSettings, "defaults" | "default_online_block_message">>) =>
-    request<SalonSettings>("/staff/settings", json("PATCH", changes)),
+  updateSettings: (
+    changes: Partial<
+      Omit<SalonSettings, "defaults" | "default_online_block_message">
+    >,
+  ) => request<SalonSettings>("/staff/settings", json("PATCH", changes)),
   onlineBlocks: (from: string, to: string) =>
-    request<OnlineBlocks>(`/staff/online-blocks?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`),
+    request<OnlineBlocks>(
+      `/staff/online-blocks?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+    ),
   /** Close (blocked) or reopen days for online booking; specialist null = the whole salon (administrators). */
   setOnlineBlocks: (change: OnlineBlockChange) =>
-    request<{ blocks: OnlineBlock[] }>("/staff/online-blocks", json("POST", change)),
+    request<{ blocks: OnlineBlock[] }>(
+      "/staff/online-blocks",
+      json("POST", change),
+    ),
   addNote: (clientId: number, text: string) =>
-    request<ClientNote>(`/staff/clients/${clientId}/notes`, json("POST", { text })),
-  updateNote: (id: number, text: string) => request<ClientNote>(`/staff/notes/${id}`, json("PATCH", { text })),
-  deleteNote: (id: number) => request<null>(`/staff/notes/${id}`, { method: "DELETE" }),
-  messages: (clientId: number) => request<Message[]>(`/staff/clients/${clientId}/messages`),
+    request<ClientNote>(
+      `/staff/clients/${clientId}/notes`,
+      json("POST", { text }),
+    ),
+  updateNote: (id: number, text: string) =>
+    request<ClientNote>(`/staff/notes/${id}`, json("PATCH", { text })),
+  deleteNote: (id: number) =>
+    request<null>(`/staff/notes/${id}`, { method: "DELETE" }),
+  messages: (clientId: number) =>
+    request<Message[]>(`/staff/clients/${clientId}/messages`),
   sendMessage: (clientId: number, text: string) =>
-    request<Message>(`/staff/clients/${clientId}/messages`, json("POST", { text })),
+    request<Message>(
+      `/staff/clients/${clientId}/messages`,
+      json("POST", { text }),
+    ),
   inbox: () => request<Inbox>("/staff/messages"),
   newBookings: (since?: string) =>
-    request<NewBookings>(since ? `/staff/new-bookings?since=${encodeURIComponent(since)}` : "/staff/new-bookings"),
+    request<NewBookings>(
+      since
+        ? `/staff/new-bookings?since=${encodeURIComponent(since)}`
+        : "/staff/new-bookings",
+    ),
 };

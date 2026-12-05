@@ -12,10 +12,18 @@ export type SpecialistOption = { id: number; name: string };
 const inputClass =
   "w-full rounded-2xl bg-surface px-4 py-3.5 text-base text-ink ring-1 ring-line outline-none placeholder:text-ink-soft/60 focus:ring-2 focus:ring-accent disabled:opacity-60";
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-semibold text-ink">{label}</span>
+      <span className="mb-1.5 block text-sm font-semibold text-ink">
+        {label}
+      </span>
       {children}
     </label>
   );
@@ -44,8 +52,10 @@ export function ProfileForm({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  const text = (field: "first_name" | "last_name" | "phone") => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm((f) => ({ ...f, [field]: e.target.value }));
+  const text =
+    (field: "first_name" | "last_name" | "phone") =>
+    (e: React.ChangeEvent<HTMLInputElement>) =>
+      setForm((f) => ({ ...f, [field]: e.target.value }));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -60,10 +70,21 @@ export function ProfileForm({
     <form onSubmit={submit} className="space-y-5">
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Име *">
-          <input required autoComplete="given-name" value={form.first_name ?? ""} onChange={text("first_name")} className={inputClass} />
+          <input
+            required
+            autoComplete="given-name"
+            value={form.first_name ?? ""}
+            onChange={text("first_name")}
+            className={inputClass}
+          />
         </Field>
         <Field label="Фамилия">
-          <input autoComplete="family-name" value={form.last_name ?? ""} onChange={text("last_name")} className={inputClass} />
+          <input
+            autoComplete="family-name"
+            value={form.last_name ?? ""}
+            onChange={text("last_name")}
+            className={inputClass}
+          />
         </Field>
         <Field label="Телефон *">
           <input
@@ -83,7 +104,14 @@ export function ProfileForm({
         <Field label="Любим специалист">
           <select
             value={form.preferred_specialist ?? ""}
-            onChange={(e) => setForm((f) => ({ ...f, preferred_specialist: e.target.value ? Number(e.target.value) : null }))}
+            onChange={(e) =>
+              setForm((f) => ({
+                ...f,
+                preferred_specialist: e.target.value
+                  ? Number(e.target.value)
+                  : null,
+              }))
+            }
             className={inputClass}
           >
             <option value="">Без значение</option>
@@ -97,7 +125,12 @@ export function ProfileForm({
         <Field label="Напомняния за часа">
           <select
             value={form.reminder_channel}
-            onChange={(e) => setForm((f) => ({ ...f, reminder_channel: e.target.value as Profile["reminder_channel"] }))}
+            onChange={(e) =>
+              setForm((f) => ({
+                ...f,
+                reminder_channel: e.target.value as Profile["reminder_channel"],
+              }))
+            }
             className={inputClass}
           >
             <option value="email">По имейл</option>
@@ -112,12 +145,18 @@ export function ProfileForm({
             type="checkbox"
             required
             checked={!!form.privacy_consent}
-            onChange={(e) => setForm((f) => ({ ...f, privacy_consent: e.target.checked }))}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, privacy_consent: e.target.checked }))
+            }
             className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]"
           />
           <span className="text-ink-soft">
-            Съгласен/съгласна съм салонът да съхранява данните ми за резервации и връзка с мен, съгласно{" "}
-            <a href="/poveritelnost" className="font-semibold text-ink underline underline-offset-4">
+            Съгласен/съгласна съм салонът да съхранява данните ми за резервации
+            и връзка с мен, съгласно{" "}
+            <a
+              href="/poveritelnost"
+              className="font-semibold text-ink underline underline-offset-4"
+            >
               политиката за поверителност
             </a>
             .
@@ -128,14 +167,22 @@ export function ProfileForm({
         <input
           type="checkbox"
           checked={!!form.marketing_consent}
-          onChange={(e) => setForm((f) => ({ ...f, marketing_consent: e.target.checked }))}
+          onChange={(e) =>
+            setForm((f) => ({ ...f, marketing_consent: e.target.checked }))
+          }
           className="mt-0.5 size-5 shrink-0 accent-[var(--accent)]"
         />
-        <span className="text-ink-soft">Искам да получавам новини и промоции от салона (по желание, може да се откажете по всяко време).</span>
+        <span className="text-ink-soft">
+          Искам да получавам новини и промоции от салона (по желание, може да се
+          откажете по всяко време).
+        </span>
       </label>
 
       {error && (
-        <p role="alert" className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">
+        <p
+          role="alert"
+          className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger"
+        >
           {error}
         </p>
       )}
