@@ -83,6 +83,7 @@ api_urlpatterns = [
     path("staff/notes/<int:pk>/", team_clients_api.StaffNoteDetailView.as_view(), name="staff-note"),
     path("staff/messages/", team_clients_api.StaffInboxView.as_view(), name="staff-inbox"),
     path("staff/bookings/", team_api.StaffBookingCreateView.as_view(), name="staff-booking-create"),
+    path("staff/new-bookings/", team_api.StaffNewBookingsView.as_view(), name="staff-new-bookings"),
     path("staff/bookings/<int:pk>/", team_api.StaffBookingDetailView.as_view(), name="staff-booking-detail"),
     path("staff/bookings/<int:pk>/cancel/", team_api.StaffBookingCancelView.as_view(), name="staff-booking-cancel"),
     path("staff/bookings/<int:pk>/move/", team_api.StaffBookingMoveView.as_view(), name="staff-booking-move"),

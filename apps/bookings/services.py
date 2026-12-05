@@ -101,7 +101,31 @@ def create_booking(
         )
         record(booking, "Записа часа", user=staff, who=who)
         emails.booking_created(booking, now)
+        if source == BookingSource.ONLINE and staff is None:
+            notify_team_of_online_booking(booking)
     return booking
+
+
+def online_booking_summary(booking):
+    """ "сб 12.12 в 10:00 · Боядисване, Подстригване · Поли" for the team's notification."""
+    items = list(booking.items.select_related("service", "specialist").order_by("start_at"))
+    services = ", ".join(dict.fromkeys(item.service.display_name for item in items))
+    specialists = ", ".join(dict.fromkeys(item.specialist.name for item in items))
+    return " · ".join(part for part in (emails._short_when(booking.start_at), services, specialists) if part)
+
+
+def notify_team_of_online_booking(booking):
+    """A client booked online: a notification on the team's devices (the salon tablet too)."""
+    from apps.push.services import notify, staff_users
+
+    day = timezone.localtime(booking.start_at).date().isoformat()
+    notify(
+        staff_users(),
+        title=f"Нов онлайн час: {booking.client.full_name}",
+        body=online_booking_summary(booking),
+        url=f"/personal?d={day}",
+        tag=f"booking-{booking.pk}",
+    )
 
 
 def can_client_cancel(booking, now=None):

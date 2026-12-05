@@ -6,7 +6,7 @@ administrator, the specialists in it and whoever booked it; blocking time is for
 and the specialist themselves (see apps.staff.roles).
 """
 
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.contrib.auth import authenticate, login, logout
 from django.db import transaction
@@ -33,7 +33,7 @@ from . import emails
 from .availability import BookingError, ItemRequest
 from .history import history, record, when
 from .models import OCCUPYING_STATUSES, Booking, BookingItem, BookingSource, BookingStatus, CancelledBy
-from .services import cancel_booking, create_booking
+from .services import cancel_booking, create_booking, online_booking_summary
 
 CLIENT_SEARCH_LIMIT = 20
 RECENT_CLIENTS = 30
@@ -311,6 +311,56 @@ class StaffWeekView(APIView):
                 "bookings": _serialize(request, bookings, many=True),
             }
         )
+
+
+NEW_BOOKINGS_LIMIT = 20
+
+
+class StaffNewBookingsView(APIView):
+    """Visits clients booked online after `since`: the calendar on the salon tablet shows them as an alert.
+
+    Without `since` it only returns the server time to start from, so an opened calendar does not
+    announce old bookings.
+    """
+
+    permission_classes = [IsSalonStaff]
+
+    def get(self, request):
+        now = timezone.now()
+        raw = request.query_params.get("since", "")
+        since = None
+        if raw:
+            try:
+                since = datetime.fromisoformat(raw)
+            except ValueError:
+                return _error("Невалидно време.")
+            if timezone.is_naive(since):
+                since = timezone.make_aware(since)
+        bookings = []
+        if since is not None:
+            found = (
+                Booking.objects.filter(
+                    source=BookingSource.ONLINE,
+                    created_by__isnull=True,
+                    created_at__gt=since,
+                    created_at__lte=now,
+                    status__in=OCCUPYING_STATUSES,
+                )
+                .select_related("client")
+                .order_by("created_at")[:NEW_BOOKINGS_LIMIT]
+            )
+            bookings = [
+                {
+                    "id": b.pk,
+                    "client": b.client.full_name,
+                    "date": timezone.localtime(b.start_at).date().isoformat(),
+                    "start": timezone.localtime(b.start_at).isoformat(),
+                    "summary": online_booking_summary(b),
+                    "created_at": timezone.localtime(b.created_at).isoformat(),
+                }
+                for b in found
+            ]
+        return Response({"now": timezone.localtime(now).isoformat(), "bookings": bookings})
 
 
 class StaffServicesView(APIView):
