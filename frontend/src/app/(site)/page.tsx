@@ -8,11 +8,6 @@ import { ServiceTiles } from "@/components/site/ServiceTiles";
 import { LOOKS, POLI_PORTRAIT, SERVICE_TILES, STRIP_PHOTOS } from "@/lib/photos";
 import { openNowLabel } from "@/lib/site";
 
-const HIGHLIGHTS = [
-  { icon: Palette, title: "Колористика", text: "Балеаж, кичури и цвят, създаден за вас от колорист с 25+ години опит." },
-  { icon: Leaf, title: "Трихология", text: "Диагностика и терапии за здрава коса и скалп." },
-  { icon: Sparkles, title: "Маникюр и педикюр", text: "Гел лак и грижа – дори едновременно с услуга за коса." },
-];
 
 function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
   return (
