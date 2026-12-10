@@ -39,15 +39,24 @@ export function parseTime(text: string): string | null {
   return `${pad(h)}:${pad(m)}`;
 }
 
+/** Rounds "HH:MM" to the nearest `step` minutes, staying within the day: 10:10 → 10:00, 10:20 → 10:30. */
+export function roundTime(value: string, step: number): string {
+  const [h, m] = value.split(":").map(Number);
+  const total = Math.min(24 * 60 - step, Math.round((h * 60 + m) / step) * step);
+  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+}
+
 /**
  * A time field for the staff screens. Tapping it opens two wheels (hours 0–23 and minutes in
  * `step` steps, 24-hour clock) instead of the phone's round clock; the keyboard button in the
- * wheels lets the time be typed instead.
+ * wheels lets the time be typed instead. With `strict`, only times on the `step` grid can be
+ * chosen: a typed time is rounded to the nearest step (staff start visits only at :00 and :30).
  */
 export function TimeField({
   value,
   onChange,
   step = 5,
+  strict = false,
   title = "Изберете час",
   disabled,
   className,
@@ -56,6 +65,7 @@ export function TimeField({
   value: string;
   onChange: (value: string) => void;
   step?: number;
+  strict?: boolean;
   title?: string;
   disabled?: boolean;
   className?: string;
@@ -71,7 +81,8 @@ export function TimeField({
   }, [value, typing]);
 
   const commitText = (raw: string) => {
-    const parsed = parseTime(raw);
+    const typed = parseTime(raw);
+    const parsed = typed && strict ? roundTime(typed, step) : typed;
     if (parsed) {
       if (parsed !== value) onChange(parsed);
       setText(parsed);
@@ -126,7 +137,8 @@ export function TimeField({
           setText(e.target.value);
           const parsed = parseTime(e.target.value);
           // A full "HH:MM" is taken at once; anything shorter waits for the field to be left.
-          if (parsed && /^\d{1,2}[:.]\d{2}$/.test(e.target.value.trim()) && parsed !== value) onChange(parsed);
+          // In a strict field a time off the step waits too, so the rounding shows when it is left.
+          if (parsed && (!strict || roundTime(parsed, step) === parsed) && /^\d{1,2}[:.]\d{2}$/.test(e.target.value.trim()) && parsed !== value) onChange(parsed);
         }}
         onBlur={(e) => {
           if (typing) {
@@ -141,6 +153,7 @@ export function TimeField({
           title={title}
           value={value}
           step={step}
+          strict={strict}
           onCancel={() => setOpen(false)}
           onDone={(v) => {
             setOpen(false);
@@ -157,6 +170,7 @@ function WheelDialog({
   title,
   value,
   step,
+  strict,
   onCancel,
   onDone,
   onKeyboard,
@@ -164,11 +178,13 @@ function WheelDialog({
   title: string;
   value: string;
   step: number;
+  strict: boolean;
   onCancel: () => void;
   onDone: (value: string) => void;
   onKeyboard: (draft: string) => void;
 }) {
-  const [h0, m0] = (parseTime(value) ?? "09:00").split(":").map(Number);
+  const start = parseTime(value) ?? "09:00";
+  const [h0, m0] = (strict ? roundTime(start, step) : start).split(":").map(Number);
   const [hour, setHour] = useState(h0);
   const [minute, setMinute] = useState(m0);
 
@@ -176,9 +192,9 @@ function WheelDialog({
   const minutes = useMemo(() => {
     const list = Array.from({ length: Math.ceil(60 / step) }, (_, i) => i * step).filter((m) => m < 60);
     // A typed time off the step (e.g. 10:07) stays selectable until it is changed.
-    if (!list.includes(m0)) list.push(m0);
+    if (!strict && !list.includes(m0)) list.push(m0);
     return list.sort((a, b) => a - b);
-  }, [step, m0]);
+  }, [step, m0, strict]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

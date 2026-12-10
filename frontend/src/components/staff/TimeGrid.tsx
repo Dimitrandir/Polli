@@ -3,14 +3,14 @@
 import { Check, Globe } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { clockLabel, minutesInDay, snapMinutes, type Block } from "@/lib/calendar";
+import { clockLabel, minutesInDay, snapMinutes, STAFF_START_STEP, type Block } from "@/lib/calendar";
 import type { Interval, TimeOff } from "@/lib/staff-api";
 
 /** Pixels per minute: one hour is 84 px tall, as in Studio24 on a phone. */
 export const PX = 1.4;
 const GUTTER = 52;
-/** Dropped visits land on 5-minute steps. */
-const DROP_STEP = 5;
+/** Dropped visits land on the hour or the half hour. */
+const DROP_STEP = STAFF_START_STEP;
 /** On a phone a visit is picked up by holding it, so a normal swipe still scrolls the calendar. */
 const LONG_PRESS_MS = 400;
 
@@ -244,7 +244,7 @@ export function TimeGrid({
           onClick={(e) => {
             if (suppressClick.current) return; // the click that ends a drag
             const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
-            onEmpty(c, snapMinutes(top + y / PX));
+            onEmpty(c, snapMinutes(top + y / PX, STAFF_START_STEP));
           }}
         >
           {/* Working time is white, the rest stays grey. */}
