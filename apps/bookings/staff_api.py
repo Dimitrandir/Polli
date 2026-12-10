@@ -714,6 +714,58 @@ class StaffBookingMoveView(APIView):
         return Response(_serialize(request, _bookings().get(pk=pk)))
 
 
+class StaffResizeSerializer(serializers.Serializer):
+    item = serializers.IntegerField(help_text="Последната услуга в блока: нейният край се мести.")
+    end = serializers.DateTimeField(help_text="Новият край на тази услуга.")
+
+
+class StaffBookingResizeView(APIView):
+    """Drag the bottom edge of a visit in the calendar: the visit gets longer or shorter, the price stays."""
+
+    permission_classes = [IsSalonStaff]
+
+    def post(self, request, pk):
+        data = StaffResizeSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        v = data.validated_data
+        with transaction.atomic():
+            booking = get_object_or_404(Booking.objects.select_for_update(), pk=pk)
+            if booking.status != BookingStatus.CONFIRMED:
+                return _error("Може да се променят само потвърдени часове.")
+            if not can_move_booking(request.user, booking):
+                return _error(NOT_YOURS, status.HTTP_403_FORBIDDEN)
+            items = list(booking.items.select_related("specialist"))
+            item = next((i for i in items if i.pk == v["item"]), None)
+            if item is None:
+                return _error("Услугата не е от тази резервация.")
+            end = v["end"]
+            if end - item.start_at < timedelta(minutes=5):
+                return _error("Часът трябва да е поне 5 минути.")
+            old_end = item.end_at
+            buffer = item.busy_until - item.end_at
+            busy_until = end + buffer
+            Specialist.objects.select_for_update().filter(pk=item.specialist_id).first()
+            for other in items:
+                same = other.specialist_id == item.specialist_id
+                if other.pk != item.pk and same and item.start_at <= other.start_at < busy_until:
+                    return _error(
+                        f"Следващата услуга от този час започва в {timezone.localtime(other.start_at):%H:%M}."
+                    )
+            problem = _conflict(item.specialist, item.start_at, busy_until, booking.pk)
+            if problem:
+                return _error(problem)
+            item.end_at, item.busy_until = end, busy_until
+            item.duration_minutes = int((end - item.start_at).total_seconds() // 60)
+            item.save(update_fields=["end_at", "busy_until", "duration_minutes"])
+            booking.refresh_time_range()
+            record(
+                booking,
+                f"Промени края на часа от {timezone.localtime(old_end):%H:%M} на {timezone.localtime(end):%H:%M}",
+                user=request.user,
+            )
+        return Response(_serialize(request, _bookings().get(pk=pk)))
+
+
 class StaffTimeOffSerializer(serializers.ModelSerializer):
     class Meta:
         model = TimeOff

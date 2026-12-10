@@ -74,6 +74,8 @@ export type Block = {
   booking: StaffBooking;
   /** The first service of the block: the one that is grabbed when dragging. */
   item: number;
+  /** The service that ends the block: dragging the bottom edge changes its end. */
+  lastItem: number;
   specialist: number;
   start: number;
   end: number;
@@ -99,6 +101,7 @@ export function columnBlocks(bookings: StaffBooking[], date: string, specialist:
       const end = minutesInDay(item.end, date);
       if (end <= start) continue; // not on this day
       if (current && start <= current.end) {
+        if (end >= current.end) current.lastItem = item.id;
         current.end = Math.max(current.end, end);
         current.services.push(item.service_name);
       } else {
@@ -106,6 +109,7 @@ export function columnBlocks(bookings: StaffBooking[], date: string, specialist:
           key: `${booking.id}-${item.id}`,
           booking,
           item: item.id,
+          lastItem: item.id,
           specialist,
           start,
           end,

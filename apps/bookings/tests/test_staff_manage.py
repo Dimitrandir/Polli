@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from apps.bookings.availability import AvailabilityEngine, ItemRequest
 from apps.bookings.models import Booking
-from apps.catalog.models import Service
+from apps.catalog.models import Service, ServiceGroup
 from apps.salon.models import SalonInfo
 from apps.staff.models import SpecialistService, TimeOff, WorkingHours
 from apps.staff.roles import set_salon_admin
@@ -254,6 +254,26 @@ class CatalogTests(ManageTestCase):
         self.assertEqual(response.status_code, 201, response.content)
         service = Service.objects.get(name="Детско подстригване")
         self.assertTrue(SpecialistService.objects.filter(service=service, specialist=self.ivan).exists())
+
+    def test_delete_an_empty_group(self):
+        self.as_admin()
+        created = self.api.post(
+            reverse("api:staff-group-create"), {"category": self.cut.group.category_id, "name": "Грешка"}, format="json"
+        )
+        self.assertEqual(created.status_code, 201, created.content)
+        url = reverse("api:staff-group", args=[created.json()["id"]])
+
+        self.as_ivan()
+        self.assertEqual(self.api.delete(url).status_code, 403)
+
+        self.as_admin()
+        self.assertEqual(self.api.delete(url).status_code, 204)
+        self.assertFalse(ServiceGroup.objects.filter(name="Грешка").exists())
+
+        response = self.api.delete(reverse("api:staff-group", args=[self.cut.group_id]))
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("услуги", response.json()["detail"])
+        self.assertTrue(ServiceGroup.objects.filter(pk=self.cut.group_id).exists())
 
 
 class SettingsTests(ManageTestCase):

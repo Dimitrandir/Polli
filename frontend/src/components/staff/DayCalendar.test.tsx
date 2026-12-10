@@ -100,6 +100,7 @@ describe("DayCalendar", () => {
       if (url.startsWith("/api/staff/day")) return json(schedule);
       if (url.startsWith("/api/staff/week")) return json(week);
       if (url === "/api/staff/bookings/5/move") return json(schedule.bookings[0]);
+      if (url === "/api/staff/bookings/5/resize") return json(schedule.bookings[0]);
       if (url === "/api/staff/time-off" && init?.method === "POST") return json({ id: 9 }, 201);
       if (url === "/api/staff/time-off/4" && init?.method === "DELETE") {
         return Promise.resolve(new Response(null, { status: 204 }));
@@ -224,6 +225,29 @@ describe("DayCalendar", () => {
         }),
       ),
     );
+  });
+
+  it("makes a visit longer by dragging its bottom edge", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {
+      return { left: 52, right: 200, top: 0, bottom: 1000, width: 148, height: 1000, x: 52, y: 0, toJSON: () => ({}) };
+    });
+    render(<DayCalendar initialDate={DAY} />);
+    const edge = await screen.findByTestId("resize-5-8");
+
+    // The column starts at 10:00, so 150 minutes down is 12:30.
+    fireEvent.pointerDown(edge, { pointerType: "pen", clientX: 100, clientY: 60 * 1.4 });
+    fireEvent.pointerMove(window, { pointerType: "pen", clientX: 100, clientY: 150 * 1.4 });
+    expect(screen.getByTestId("resize-preview")).toHaveTextContent("10:00 - 12:30");
+    fireEvent.pointerUp(window, { pointerType: "pen", clientX: 100, clientY: 150 * 1.4 });
+
+    await vi.waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/staff/bookings/5/resize",
+        expect.objectContaining({ method: "POST", body: JSON.stringify({ item: 8, end: `${DAY}T12:30:00` }) }),
+      ),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument(); // the visit's card did not open
   });
 
   it("shows one specialist's week", async () => {
