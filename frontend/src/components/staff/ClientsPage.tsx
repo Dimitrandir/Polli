@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import { Phone, Search, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,6 +16,7 @@ import { StaffPage } from "./StaffNav";
 export function ClientsPage() {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [onlyBlocked, setOnlyBlocked] = useState(false);
   const [rows, setRows] = useState<StaffClient[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
@@ -27,7 +29,7 @@ export function ClientsPage() {
     const timer = setTimeout(
       () => {
         staffApi
-          .clients(q)
+          .clients(q, onlyBlocked)
           .then((list) => {
             if (stale) return;
             setRows(list);
@@ -45,7 +47,7 @@ export function ClientsPage() {
       stale = true;
       clearTimeout(timer);
     };
-  }, [query, version, router]);
+  }, [query, onlyBlocked, version, router]);
 
   return (
     <StaffPage
@@ -69,18 +71,34 @@ export function ClientsPage() {
             className={`${inputClass} pl-9`}
           />
         </div>
+        <button
+          onClick={() => setOnlyBlocked((b) => !b)}
+          aria-pressed={onlyBlocked}
+          className={clsx(
+            "mt-2 rounded-full border px-3 py-1 text-xs font-semibold",
+            onlyBlocked ? "border-red-600 bg-red-600 text-white" : "border-red-300 text-red-700",
+          )}
+        >
+          ⛔ Блокирани
+        </button>
       </div>
 
       {error && <p className="bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
       {!query.trim() && rows && rows.length > 0 && (
-        <p className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-neutral-500">Последно записани</p>
+        <p className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+          {onlyBlocked ? "Блокирани за онлайн записване" : "Последно записани"}
+        </p>
       )}
 
       {rows === null ? (
         <div className="m-4 h-40 animate-pulse rounded-xl bg-neutral-100" />
       ) : rows.length === 0 ? (
         <p className="px-6 py-12 text-center text-neutral-500">
-          {query.trim().length >= 2 ? "Няма такъв клиент." : "Напишете поне две букви или цифри."}
+          {onlyBlocked && !query.trim()
+            ? "Няма блокирани клиенти."
+            : query.trim().length >= 2
+              ? "Няма такъв клиент."
+              : "Напишете поне две букви или цифри."}
         </p>
       ) : (
         <ul className="divide-y divide-neutral-100">

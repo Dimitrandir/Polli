@@ -57,6 +57,8 @@ def session_payload(user):
         "has_profile": client is not None,
         "unread_messages": unread,
         "moved_bookings": moved,
+        # The salon blocked this client from booking online: the booking page asks them to call instead.
+        "online_blocked": bool(client and client.is_blocked),
     }
     return payload
 

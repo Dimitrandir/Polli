@@ -62,6 +62,15 @@ class EmailCodeLoginTests(AccountTestCase):
         Client.objects.create(first_name="Петя ", last_name="Петрова", phone="0888", email="petya@example.com")
         user = self.session()["user"]
         self.assertEqual(user["first_name"], "Петя")
+        self.assertFalse(user["online_blocked"])
+
+    def test_session_tells_a_blocked_client(self):
+        self.request_code()
+        self.verify(self.sent_code())
+        Client.objects.create(first_name="Петя", phone="0888", email="petya@example.com").block("неявявания")
+        user = self.session()["user"]
+        self.assertTrue(user["online_blocked"])
+        self.assertNotIn("неявявания", str(user))
 
     def test_code_works_once(self):
         self.request_code()

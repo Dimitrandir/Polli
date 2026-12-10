@@ -11,6 +11,8 @@ export type AccountUser = {
   unread_messages: number;
   /** Upcoming visits the salon moved that the client has not confirmed seeing yet. */
   moved_bookings?: number;
+  /** The salon blocked this client from booking online: they have to call. */
+  online_blocked?: boolean;
 };
 export type AccountSession = { authenticated: boolean; user: AccountUser | null; google_client_id: string };
 

@@ -234,6 +234,7 @@ export type ClientCard = {
   notes: string;
   is_blocked: boolean;
   blocked_reason?: string;
+  blocked_at?: string | null;
   created_at?: string;
   stats?: { visits: number; no_shows: number; cancelled: number; last_visit: string | null; spent: string };
   has_account: boolean;
@@ -283,7 +284,8 @@ export const staffApi = {
       `/staff/week?date=${encodeURIComponent(date)}${specialist ? `&specialist=${specialist}` : ""}`,
     ),
   services: () => request<StaffService[]>("/staff/services"),
-  clients: (q: string) => request<StaffClient[]>(`/staff/clients?q=${encodeURIComponent(q)}`),
+  clients: (q: string, blocked = false) =>
+    request<StaffClient[]>(`/staff/clients?q=${encodeURIComponent(q)}${blocked ? "&blocked=1" : ""}`),
   createBooking: (payload: NewStaffBooking) => request<StaffBooking>("/staff/bookings", json("POST", payload)),
   updateBooking: (id: number, changes: { status?: BookingStatus; internal_note?: string }) =>
     request<StaffBooking>(`/staff/bookings/${id}`, json("PATCH", changes)),

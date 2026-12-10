@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.bookings.availability import AvailabilityEngine, ItemRequest
 from apps.bookings.models import Booking
 from apps.catalog.models import Service
+from apps.clients.models import Client
 from apps.salon.models import SalonInfo
 from apps.staff.models import SpecialistService, TimeOff, WorkingHours
 from apps.staff.roles import set_salon_admin
@@ -300,7 +301,23 @@ class ClientEditTests(ManageTestCase):
         self.assertEqual(card["name"], "Мария Петрова")
         self.assertEqual(card["phone"], "+359899000111")
         self.assertTrue(card["is_blocked"])
+        self.assertIsNotNone(card["blocked_at"])
         self.assertIn("stats", card)
+
+        response = self.api.patch(url, {"is_blocked": False}, format="json")
+        self.assertFalse(response.json()["is_blocked"])
+        self.assertIsNone(response.json()["blocked_at"])
+
+    def test_list_of_blocked_clients(self):
+        other = Client.objects.create(first_name="Мира", phone="0877 555 666")
+        self.client_obj.block("две неявявания")
+        self.as_ivan()
+        rows = self.api.get(reverse("api:staff-clients"), {"blocked": "1"}).json()
+        self.assertEqual([r["id"] for r in rows], [self.client_obj.pk])
+        self.assertEqual(self.api.get(reverse("api:staff-clients"), {"q": "Мира", "blocked": "1"}).json(), [])
+        other.block()
+        rows = self.api.get(reverse("api:staff-clients"), {"q": "Мира", "blocked": "1"}).json()
+        self.assertEqual([r["id"] for r in rows], [other.pk])
 
     def test_recent_clients_and_new_client(self):
         self.book(self.poli, self.cut, at(self.day, 10))

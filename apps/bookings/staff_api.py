@@ -397,6 +397,10 @@ class StaffClientSearchView(APIView):
 
     def get(self, request):
         query = request.query_params.get("q", "").strip()
+        if request.query_params.get("blocked") and not query:
+            # The clients the salon blocked from booking online, most recent first.
+            blocked = Client.objects.filter(is_blocked=True).order_by("-blocked_at", "first_name")
+            return Response(StaffClientSerializer(blocked, many=True, context={"user": request.user}).data)
         if not query:
             # The clients page opens on the clients seen most recently.
             recent = (
@@ -420,7 +424,10 @@ class StaffClientSearchView(APIView):
         elif len(digits) >= 3:
             # Phones are stored as +359888123456; "0888 12" should match too.
             condition |= Q(phone__contains=digits.lstrip("0") or digits)
-        clients = Client.objects.filter(condition).order_by("first_name", "last_name")[:CLIENT_SEARCH_LIMIT]
+        clients = Client.objects.filter(condition)
+        if request.query_params.get("blocked"):
+            clients = clients.filter(is_blocked=True)
+        clients = clients.order_by("first_name", "last_name")[:CLIENT_SEARCH_LIMIT]
         return Response(StaffClientSerializer(clients, many=True, context={"user": request.user}).data)
 
     def post(self, request):
