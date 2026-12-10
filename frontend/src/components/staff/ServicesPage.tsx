@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { FolderPlus, Plus, Search } from "lucide-react";
+import { FolderPlus, Plus, Search, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -77,6 +77,16 @@ export function ServicesPage() {
     }
   }
 
+  async function deleteGroup(id: number, name: string) {
+    if (!window.confirm(`Да изтрия ли групата „${name}“?`)) return;
+    try {
+      await staffApi.deleteGroup(id);
+      void load();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
   return (
     <StaffPage
       title="Услуги"
@@ -122,14 +132,28 @@ export function ServicesPage() {
             </h2>
             {c.groups.map((g) => (
               <div key={g.id} className={clsx(!g.is_active && "opacity-50")}>
-                <button
-                  disabled={!isAdmin}
-                  onClick={() => renameGroup(g.id, g.name, g.is_active)}
-                  className="w-full px-4 pt-3 pb-1 text-left text-sm font-semibold text-[var(--staff)]"
-                >
-                  {g.name}
-                  {!g.is_active && " (скрита)"}
-                </button>
+                <div className="flex items-center">
+                  <button
+                    disabled={!isAdmin}
+                    onClick={() => renameGroup(g.id, g.name, g.is_active)}
+                    className="min-w-0 flex-1 px-4 pt-3 pb-1 text-left text-sm font-semibold text-[var(--staff)]"
+                  >
+                    {g.name}
+                    {!g.is_active && " (скрита)"}
+                  </button>
+                  {isAdmin && !q && g.services.length === 0 && (
+                    <button
+                      aria-label={`Изтрий групата ${g.name}`}
+                      onClick={() => deleteGroup(g.id, g.name)}
+                      className="mr-2 p-2 text-neutral-500"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  )}
+                </div>
+                {g.services.length === 0 && !q && (
+                  <p className="px-4 pb-2 text-xs text-neutral-500">Няма услуги в групата.</p>
+                )}
                 <ul className="divide-y divide-neutral-100">
                   {g.services.map((s) => (
                     <li key={s.id}>
