@@ -334,6 +334,19 @@ export function DayCalendar({
     void load();
   }
 
+  async function resize(block: Block, column: GridColumn, end: number) {
+    const longer = end > block.end;
+    const question = `Да ${longer ? "удължа" : "скъся"} ли часа на ${block.booking.client.name}: ${clockLabel(block.start)} - ${clockLabel(end)}?`;
+    if (!window.confirm(question)) return;
+    try {
+      await staffApi.resizeBooking(block.booking.id, { item: block.lastItem, end: salonDateTime(column.date, end) });
+      setError(null);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Не успях да променя часа.");
+    }
+    void load();
+  }
+
   function step(direction: 1 | -1) {
     setDate(addDays(date, direction * (view === "week" ? 7 : 1)));
   }
@@ -604,6 +617,7 @@ export function DayCalendar({
               onOpenBooking={setSelectedId}
               onOpenTimeOff={(timeOff, column) => setOpenTimeOff({ timeOff, column })}
               onMove={move}
+              onResize={resize}
             />
           )}
         </div>

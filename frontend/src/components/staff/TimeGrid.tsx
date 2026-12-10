@@ -13,6 +13,8 @@ const GUTTER = 52;
 const DROP_STEP = 5;
 /** On a phone a visit is picked up by holding it, so a normal swipe still scrolls the calendar. */
 const LONG_PRESS_MS = 400;
+/** Dragging the bottom edge of a visit changes its length in 15-minute steps. */
+const RESIZE_STEP = 15;
 
 export type GridColumn = {
   key: string;
@@ -32,6 +34,7 @@ export type GridColumn = {
 };
 
 type Drag = { block: Block; from: number; grab: number; target: number; start: number };
+type Resize = { block: Block; column: number; end: number };
 
 export function TimeGrid({
   columns,
@@ -42,6 +45,7 @@ export function TimeGrid({
   onOpenBooking,
   onOpenTimeOff,
   onMove,
+  onResize,
 }: {
   columns: GridColumn[];
   hours: { from: number; to: number };
@@ -51,12 +55,15 @@ export function TimeGrid({
   onOpenBooking: (bookingId: number) => void;
   onOpenTimeOff: (timeOff: TimeOff, column: GridColumn) => void;
   onMove: (block: Block, column: GridColumn, minutes: number) => void;
+  /** The bottom edge of a visit was dragged to `end` (minutes in the day). */
+  onResize?: (block: Block, column: GridColumn, end: number) => void;
 }) {
   const top = hours.from * 60;
   const height = (hours.to - hours.from) * 60 * PX;
   const columnRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [drag, setDrag] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
+  const [resize, setResize] = useState<Resize | null>(null);
   const suppressClick = useRef(false);
   const cleanup = useRef<(() => void) | null>(null);
 
@@ -185,10 +192,47 @@ export function TimeGrid({
     cleanup.current = stop;
   }
 
+  /** Pen, mouse or finger on the bottom edge: the visit follows it at once (the edge does not scroll). */
+  function onResizePointerDown(e: React.PointerEvent, block: Block, columnIndex: number) {
+    if (!onResize || block.booking.status !== "confirmed" || (e.pointerType === "mouse" && e.button !== 0)) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const column = columnRefs.current[columnIndex];
+    if (!column) return;
+    cleanup.current?.();
+    let state: Resize = { block, column: columnIndex, end: block.end };
+    setResize(state);
+    const onMoveEdge = (ev: PointerEvent) => {
+      autoScroll(ev.clientX, ev.clientY);
+      const raw = top + (ev.clientY - column.getBoundingClientRect().top) / PX;
+      const end = Math.max(block.start + RESIZE_STEP, Math.min(24 * 60, Math.round(raw / RESIZE_STEP) * RESIZE_STEP));
+      if (end !== state.end) {
+        state = { ...state, end };
+        setResize(state);
+      }
+    };
+    const finish = (ev: Event) => {
+      cleanup.current?.();
+      cleanup.current = null;
+      setResize(null);
+      suppressClick.current = true;
+      setTimeout(() => (suppressClick.current = false), 0);
+      if (ev.type === "pointerup" && state.end !== block.end) onResize(block, columns[columnIndex], state.end);
+    };
+    window.addEventListener("pointermove", onMoveEdge);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
+    cleanup.current = () => {
+      window.removeEventListener("pointermove", onMoveEdge);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+    };
+  }
+
   const gridColumns = `${GUTTER}px repeat(${Math.max(columns.length, 1)}, minmax(9.5rem, 1fr))`;
 
   return (
-    <div className={`grid min-w-full ${drag ? "select-none" : ""}`} style={{ gridTemplateColumns: gridColumns }}>
+    <div className={`grid min-w-full ${drag || resize ? "select-none" : ""}`} style={{ gridTemplateColumns: gridColumns }}>
       {/* Column titles stay on top while scrolling down. */}
       <div className="sticky top-0 left-0 z-20 border-b border-neutral-200 bg-white" />
       {columns.map((c) => {
@@ -297,13 +341,31 @@ export function TimeGrid({
               color={c.color}
               top={(block.start - top) * PX}
               height={(block.end - block.start) * PX}
-              dragging={drag?.block.key === block.key}
+              dragging={drag?.block.key === block.key || resize?.block.key === block.key}
               onPointerDown={(e) => onBlockPointerDown(e, block, index)}
+              onResizePointerDown={onResize ? (e) => onResizePointerDown(e, block, index) : undefined}
               onOpen={() => {
                 if (!suppressClick.current) onOpenBooking(block.booking.id);
               }}
             />
           ))}
+          {resize && resize.column === index && (
+            <div
+              aria-hidden
+              data-testid="resize-preview"
+              className="pointer-events-none absolute inset-x-0.5 z-20 rounded-[3px] border-2 border-dashed border-neutral-900 px-1.5 py-1 text-white opacity-90 shadow-lg"
+              style={{
+                top: (resize.block.start - top) * PX,
+                height: (resize.end - resize.block.start) * PX,
+                background: c.color,
+              }}
+            >
+              <span className="block text-[13px] font-semibold">
+                {clockLabel(resize.block.start)} - {clockLabel(resize.end)}
+              </span>
+              <span className="block truncate text-[14px] font-bold">{resize.block.booking.client.name}</span>
+            </div>
+          )}
           {drag && drag.target === index && (
             <div
               aria-hidden
@@ -333,6 +395,7 @@ function BookingBlock({
   height,
   dragging,
   onPointerDown,
+  onResizePointerDown,
   onOpen,
 }: {
   block: Block;
@@ -341,6 +404,7 @@ function BookingBlock({
   height: number;
   dragging: boolean;
   onPointerDown: (e: React.PointerEvent) => void;
+  onResizePointerDown?: (e: React.PointerEvent) => void;
   onOpen: () => void;
 }) {
   const { booking } = block;
@@ -376,6 +440,18 @@ function BookingBlock({
         {booking.client.name}
       </span>
       <span className="block text-[13px] leading-tight opacity-95">{block.services.join(", ")}</span>
+      {onResizePointerDown && booking.status === "confirmed" && (
+        <span
+          role="presentation"
+          data-testid={`resize-${block.key}`}
+          title="Плъзнете, за да смените края на часа"
+          onPointerDown={onResizePointerDown}
+          onClick={(e) => e.stopPropagation()}
+          className="absolute inset-x-0 bottom-0 flex h-3.5 cursor-ns-resize touch-none items-end justify-center pb-0.5"
+        >
+          <span className="h-1 w-8 rounded-full bg-white/70" />
+        </span>
+      )}
     </button>
   );
 }

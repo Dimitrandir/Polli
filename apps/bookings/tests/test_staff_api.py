@@ -433,3 +433,39 @@ class StaffTimeOffTests(StaffApiTestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("Мария Иванова", str(response.json()))
+
+
+class StaffResizeTests(StaffApiTestCase):
+    def resize(self, booking, end):
+        return self.api.post(
+            reverse("api:staff-booking-resize", args=[booking.pk]),
+            {"item": booking.items.order_by("start_at").last().pk, "end": end.isoformat()},
+            format="json",
+        )
+
+    def test_drag_the_bottom_edge(self):
+        booking = self.book(self.poli, self.cut, at(self.day, 10), minutes=15, buffer=10)
+        self.login()
+        response = self.resize(booking, at(self.day, 11, 30))
+        self.assertEqual(response.status_code, 200, response.content)
+        booking.refresh_from_db()
+        item = booking.items.get()
+        self.assertEqual(item.end_at, at(self.day, 11, 30))
+        self.assertEqual(item.busy_until, at(self.day, 11, 40))  # the preparation time stays
+        self.assertEqual(item.duration_minutes, 90)
+        self.assertEqual(item.price, self.cut.price)
+        self.assertEqual(booking.end_at, at(self.day, 11, 30))
+        history = self.api.get(reverse("api:staff-booking-detail", args=[booking.pk])).json()["history"]
+        self.assertIn("10:15 на 11:30", history[-1]["text"])
+
+    def test_cannot_grow_into_another_visit(self):
+        booking = self.book(self.poli, self.cut, at(self.day, 10), minutes=30)
+        self.book(self.poli, self.cut, at(self.day, 11))
+        self.login()
+        response = self.resize(booking, at(self.day, 11, 15))
+        self.assertEqual(response.status_code, 400)
+        booking.refresh_from_db()
+        self.assertEqual(booking.end_at, at(self.day, 10, 30))
+
+        self.assertEqual(self.resize(booking, at(self.day, 10, 2)).status_code, 400)  # too short
+        self.assertEqual(self.resize(booking, at(self.day, 10, 15)).status_code, 200)  # shorter is fine

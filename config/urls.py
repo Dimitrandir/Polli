@@ -88,6 +88,7 @@ api_urlpatterns = [
     path("staff/bookings/<int:pk>/", team_api.StaffBookingDetailView.as_view(), name="staff-booking-detail"),
     path("staff/bookings/<int:pk>/cancel/", team_api.StaffBookingCancelView.as_view(), name="staff-booking-cancel"),
     path("staff/bookings/<int:pk>/move/", team_api.StaffBookingMoveView.as_view(), name="staff-booking-move"),
+    path("staff/bookings/<int:pk>/resize/", team_api.StaffBookingResizeView.as_view(), name="staff-booking-resize"),
     path("staff/time-off/", team_api.StaffTimeOffCreateView.as_view(), name="staff-time-off-create"),
     path("staff/time-off/<int:pk>/", team_api.StaffTimeOffDetailView.as_view(), name="staff-time-off-detail"),
     # Managing the salon from the team's side.
