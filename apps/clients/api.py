@@ -14,6 +14,7 @@ from apps.accounts.api import IsClientUser
 from apps.staff.models import Specialist
 
 from .models import Message, ReminderChannel
+from .phone import PhoneField
 from .services import (
     ProfileError,
     client_for,
@@ -62,7 +63,7 @@ def profile_payload(user):
 class ProfileSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=100, required=False)
     last_name = serializers.CharField(max_length=100, required=False, allow_blank=True)
-    phone = serializers.CharField(max_length=32, required=False)
+    phone = PhoneField(required=False)
     preferred_specialist = serializers.PrimaryKeyRelatedField(
         queryset=Specialist.objects.filter(is_active=True), required=False, allow_null=True
     )

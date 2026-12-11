@@ -4,6 +4,7 @@ import { Check, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 
 import type { Profile, ProfileChanges } from "@/lib/account-api";
+import { phoneProblem } from "@/lib/phone";
 
 import { Button } from "../ui/Button";
 
@@ -49,9 +50,17 @@ export function ProfileForm({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    // Only a changed phone is checked and sent: an older number saved before the check must not block other changes.
+    const phoneChanged = (form.phone ?? "") !== profile.phone;
+    const badPhone = phoneChanged ? phoneProblem(form.phone ?? "") : null;
+    if (badPhone) {
+      setSaved(false);
+      return setError(badPhone);
+    }
     setBusy(true);
     setSaved(false);
-    setError(await onSave(form));
+    const { phone, ...rest } = form;
+    setError(await onSave(phoneChanged ? { ...rest, phone } : rest));
     setSaved(true);
     setBusy(false);
   }
