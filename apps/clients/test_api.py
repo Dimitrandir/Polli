@@ -111,6 +111,13 @@ class BookingLinkTests(ClientAccountTestCase):
         self.assertIsNone(self.client_obj.user)
         self.assertEqual(self.api.get(reverse("api:my-bookings")).json(), [])
 
+    def test_wrong_phone_is_refused_with_a_clear_message(self):
+        for phone in ["0888 123 4567", "0888 12 345", "+44 20 7946 0958"]:
+            response = self.api.post(reverse("api:booking-create"), self.booking_payload(phone), format="json")
+            self.assertEqual(response.status_code, 400, phone)
+            self.assertIn("phone", response.json()["client"], phone)
+        self.assertFalse(Booking.objects.filter(client__first_name="Петя").exists())
+
     def test_matching_verified_email_links_the_record(self):
         self.client_obj.email = "petya@example.com"
         self.client_obj.save()

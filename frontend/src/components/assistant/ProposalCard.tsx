@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { ClientDetails } from "@/lib/api";
 import { assistantApi, type Proposal } from "@/lib/assistant-api";
 import { formatLongDate, formatPrice, formatTime } from "@/lib/format";
+import { phoneProblem } from "@/lib/phone";
 
 import { manageHref } from "../booking/DoneStep";
 
@@ -32,6 +33,8 @@ export function ProposalCard({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    const badPhone = phoneProblem(client.phone);
+    if (badPhone) return setError(badPhone);
     setError(null);
     setSaving(true);
     try {

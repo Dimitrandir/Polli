@@ -23,7 +23,7 @@ from rest_framework.views import APIView
 from apps.catalog.api import active_services
 from apps.catalog.models import Service
 from apps.clients.models import Client
-from apps.clients.phone import normalize_phone
+from apps.clients.phone import PhoneField, normalize_phone
 from apps.salon.blocks import DayBlocks, blocks_between
 from apps.staff.models import Specialist, SpecialistService, TimeOff
 from apps.staff.roles import can_manage_specialist, can_see_client_phones, is_salon_admin
@@ -448,7 +448,7 @@ MIN_ITEM_MINUTES = 5
 class NewClientSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=100)
     last_name = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
-    phone = serializers.CharField(max_length=32)
+    phone = PhoneField()
     email = serializers.EmailField(required=False, allow_blank=True, default="")
 
 

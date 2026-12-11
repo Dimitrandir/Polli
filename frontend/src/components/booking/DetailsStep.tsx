@@ -7,6 +7,7 @@ import { useEffect, useId, useState } from "react";
 import { accountApi } from "@/lib/account-api";
 import { api, ApiError, type Booking, type ClientDetails } from "@/lib/api";
 import { type BookingState, itemRequests } from "@/lib/booking-state";
+import { phoneProblem } from "@/lib/phone";
 
 import { Button } from "../ui/Button";
 import { StepHeading } from "./StepHeading";
@@ -62,6 +63,8 @@ export function DetailsStep({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!state.slot) return;
+    const badPhone = phoneProblem(client.phone);
+    if (badPhone) return setError(badPhone);
     setSubmitting(true);
     setError(null);
     try {
@@ -98,8 +101,6 @@ export function DetailsStep({
             type="tel"
             inputMode="tel"
             placeholder="0888 123 456"
-            pattern="[0-9+\s\(\)\-]{6,}"
-            title="Въведете телефонен номер"
             value={client.phone}
             onChange={set("phone")}
             autoComplete="tel"

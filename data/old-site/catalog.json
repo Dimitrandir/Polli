@@ -506,7 +506,7 @@
       "name": "Нокти",
       "groups": [
         {
-          "name": "Гел лак",
+          "name": "Маникюр",
           "description": "Красотата се крие в детайлите, а ръцете и краката са визитната картичка на всяка жена.",
           "services": [
             {
@@ -546,42 +546,6 @@
               "price_by_specialist": {}
             },
             {
-              "name": "Педикюр с гел лак",
-              "option": "",
-              "description": "Почистване на ходила, скраб и крем, оформяне на нокти, почистване на кожички, нанасяне на гел лак.",
-              "duration_minutes": 120,
-              "price": "33.23",
-              "is_online_bookable": true,
-              "specialists": [
-                "Бела Тодорова"
-              ],
-              "price_by_specialist": {}
-            },
-            {
-              "name": "Педикюр с гел лак (без обработка на ходилата)",
-              "option": "",
-              "description": "Сваляне на старото покритие, оформяне на нокти, почистване на кожички, нанасяне на нов лак.",
-              "duration_minutes": 90,
-              "price": "29.65",
-              "is_online_bookable": true,
-              "specialists": [
-                "Бела Тодорова"
-              ],
-              "price_by_specialist": {}
-            },
-            {
-              "name": "СПА педикюр с гел лак",
-              "option": "",
-              "description": "",
-              "duration_minutes": 120,
-              "price": "40.00",
-              "is_online_bookable": true,
-              "specialists": [
-                "Бела Тодорова"
-              ],
-              "price_by_specialist": {}
-            },
-            {
               "name": "Сваляне на гел лак",
               "option": "",
               "description": "",
@@ -592,13 +556,7 @@
                 "Бела Тодорова"
               ],
               "price_by_specialist": {}
-            }
-          ]
-        },
-        {
-          "name": "Ноктопластика",
-          "description": "Красотата се крие в детайлите, а ръцете и краката са визитната картичка на всяка жена.",
-          "services": [
+            },
             {
               "name": "Изграждане с гел + гел лак",
               "option": "на къси нокти",
@@ -706,13 +664,7 @@
                 "Бела Тодорова"
               ],
               "price_by_specialist": {}
-            }
-          ]
-        },
-        {
-          "name": "Маникюр и педикюр",
-          "description": "Красотата се крие в детайлите, а ръцете и краката са визитната картичка на всяка жена.",
-          "services": [
+            },
             {
               "name": "Класически маникюр",
               "option": "с обикновен лак",
@@ -737,60 +689,6 @@
               ],
               "price_by_specialist": {}
             },
-            {
-              "name": "Класически педикюр",
-              "option": "с обикновен лак",
-              "description": "Почистване на ходила, скраб и крем, оформяне на нокти, почистване на кожички, нанасяне на обикновен лак.",
-              "duration_minutes": 90,
-              "price": "27.10",
-              "is_online_bookable": true,
-              "specialists": [
-                "Бела Тодорова"
-              ],
-              "price_by_specialist": {}
-            },
-            {
-              "name": "Класически педикюр",
-              "option": "без лак",
-              "description": "Почистване на ходила, скраб и крем, оформяне на нокти, почистване на кожички.",
-              "duration_minutes": 70,
-              "price": "24.03",
-              "is_online_bookable": true,
-              "specialists": [
-                "Бела Тодорова"
-              ],
-              "price_by_specialist": {}
-            },
-            {
-              "name": "СПА педикюр с обикновен лак",
-              "option": "",
-              "description": "",
-              "duration_minutes": 120,
-              "price": "37.00",
-              "is_online_bookable": true,
-              "specialists": [
-                "Бела Тодорова"
-              ],
-              "price_by_specialist": {}
-            },
-            {
-              "name": "СПА педикюр без лак",
-              "option": "",
-              "description": "",
-              "duration_minutes": 120,
-              "price": "35.00",
-              "is_online_bookable": true,
-              "specialists": [
-                "Бела Тодорова"
-              ],
-              "price_by_specialist": {}
-            }
-          ]
-        },
-        {
-          "name": "Декорации на нокти",
-          "description": "Красотата се крие в детайлите, а ръцете и краката са визитната картичка на всяка жена.",
-          "services": [
             {
               "name": "Ръчно рисувани декорации",
               "option": "на 2 нокътя",
@@ -869,6 +767,96 @@
               "description": "",
               "duration_minutes": 20,
               "price": "5.11",
+              "is_online_bookable": true,
+              "specialists": [
+                "Бела Тодорова"
+              ],
+              "price_by_specialist": {}
+            }
+          ]
+        },
+        {
+          "name": "Педикюр",
+          "description": "Красотата се крие в детайлите, а ръцете и краката са визитната картичка на всяка жена.",
+          "services": [
+            {
+              "name": "Педикюр с гел лак",
+              "option": "",
+              "description": "Почистване на ходила, скраб и крем, оформяне на нокти, почистване на кожички, нанасяне на гел лак.",
+              "duration_minutes": 120,
+              "price": "33.23",
+              "is_online_bookable": true,
+              "specialists": [
+                "Бела Тодорова"
+              ],
+              "price_by_specialist": {}
+            },
+            {
+              "name": "Педикюр с гел лак (без обработка на ходилата)",
+              "option": "",
+              "description": "Сваляне на старото покритие, оформяне на нокти, почистване на кожички, нанасяне на нов лак.",
+              "duration_minutes": 90,
+              "price": "29.65",
+              "is_online_bookable": true,
+              "specialists": [
+                "Бела Тодорова"
+              ],
+              "price_by_specialist": {}
+            },
+            {
+              "name": "СПА педикюр с гел лак",
+              "option": "",
+              "description": "",
+              "duration_minutes": 120,
+              "price": "40.00",
+              "is_online_bookable": true,
+              "specialists": [
+                "Бела Тодорова"
+              ],
+              "price_by_specialist": {}
+            },
+            {
+              "name": "Класически педикюр",
+              "option": "с обикновен лак",
+              "description": "Почистване на ходила, скраб и крем, оформяне на нокти, почистване на кожички, нанасяне на обикновен лак.",
+              "duration_minutes": 90,
+              "price": "27.10",
+              "is_online_bookable": true,
+              "specialists": [
+                "Бела Тодорова"
+              ],
+              "price_by_specialist": {}
+            },
+            {
+              "name": "Класически педикюр",
+              "option": "без лак",
+              "description": "Почистване на ходила, скраб и крем, оформяне на нокти, почистване на кожички.",
+              "duration_minutes": 70,
+              "price": "24.03",
+              "is_online_bookable": true,
+              "specialists": [
+                "Бела Тодорова"
+              ],
+              "price_by_specialist": {}
+            },
+            {
+              "name": "СПА педикюр с обикновен лак",
+              "option": "",
+              "description": "",
+              "duration_minutes": 120,
+              "price": "37.00",
+              "is_online_bookable": true,
+              "specialists": [
+                "Бела Тодорова"
+              ],
+              "price_by_specialist": {}
+            },
+            {
+              "name": "СПА педикюр без лак",
+              "option": "",
+              "description": "",
+              "duration_minutes": 120,
+              "price": "35.00",
               "is_online_bookable": true,
               "specialists": [
                 "Бела Тодорова"
