@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api";
 import { addDays, formatLongDate, todayKey, weekdayParts } from "@/lib/format";
 import { staffApi, type OnlineBlock, type OnlineBlocks } from "@/lib/staff-api";
 
+import { DateField } from "./DateField";
 import { monthGrid, monthKey, MONTHS, shiftMonth, WEEKDAYS } from "./MonthPicker";
 import { Field, inputClass, Sheet } from "./Sheet";
 
@@ -233,21 +234,21 @@ export function OnlineBlocksSection() {
             <p className="text-sm font-semibold">Период (например отпуск)</p>
             <div className="grid grid-cols-2 gap-2">
               <Field label="От">
-                <input
-                  type="date"
+                <DateField
+                  title="От дата"
+                  aria-label="От"
                   min={today}
                   value={range.from}
-                  onChange={(e) => setRange((r) => ({ from: e.target.value, to: r.to < e.target.value ? e.target.value : r.to }))}
-                  className={inputClass}
+                  onChange={(from) => setRange((r) => ({ from, to: r.to < from ? from : r.to }))}
                 />
               </Field>
               <Field label="До">
-                <input
-                  type="date"
-                  min={range.from}
+                <DateField
+                  title="До дата"
+                  aria-label="До"
+                  min={range.from || today}
                   value={range.to}
-                  onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))}
-                  className={inputClass}
+                  onChange={(to) => setRange((r) => ({ ...r, to }))}
                 />
               </Field>
             </div>

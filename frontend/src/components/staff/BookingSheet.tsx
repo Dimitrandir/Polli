@@ -10,6 +10,7 @@ import { staffApi, type StaffSpecialist, type StaffBooking } from "@/lib/staff-a
 
 import { ClientSheet } from "./ClientSheet";
 import { Field, inputClass, Sheet } from "./Sheet";
+import { DateField } from "./DateField";
 import { TimeField } from "./TimeField";
 
 const STATUS_LABEL: Record<StaffBooking["status"], string> = {
@@ -71,6 +72,15 @@ export function BookingSheet({
   // A client's own online booking may be moved by anyone on the team (as with dragging).
   const movable = active && !!first && (editable || booking.source === "online");
 
+  /** "Назад": forget what was picked, so the next "Премести" starts from the visit as it is. */
+  function stopMoving() {
+    setMoving(false);
+    setMoveDate(from.date);
+    setMoveTime(clockLabel(from.minutes));
+    setMoveTo(first?.specialist ?? specialists[0]?.id ?? 0);
+    setError(null);
+  }
+
   function move() {
     const [h, m] = moveTime.split(":").map(Number);
     if (!moveDate || Number.isNaN(h) || Number.isNaN(m)) {
@@ -112,7 +122,7 @@ export function BookingSheet({
             <div className="grid grid-cols-2 gap-2">
               <button
                 disabled={busy}
-                onClick={() => setMoving(false)}
+                onClick={stopMoving}
                 className="rounded-xl border border-neutral-300 px-2 py-3 text-sm font-semibold text-neutral-700"
               >
                 Назад
@@ -176,12 +186,7 @@ export function BookingSheet({
           <p className="mb-3 font-semibold text-neutral-900">Къде да преместя часа?</p>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Дата">
-              <input
-                type="date"
-                value={moveDate}
-                onChange={(e) => setMoveDate(e.target.value)}
-                className={inputClass}
-              />
+              <DateField title="Нова дата" aria-label="Дата" value={moveDate} onChange={setMoveDate} />
             </Field>
             <Field label="Начален час">
               <TimeField title="Начален час" value={moveTime} onChange={setMoveTime} step={STAFF_START_STEP} strict />
@@ -200,6 +205,18 @@ export function BookingSheet({
           </div>
           {booking.items.length > 1 && (
             <p className="mt-2 text-xs text-neutral-500">Всички услуги в часа се местят заедно и запазват реда си.</p>
+          )}
+          {moveDate && (
+            <p className="mt-3 rounded-lg bg-white px-3 py-2 text-sm text-neutral-900" aria-live="polite">
+              Ще се премести на <strong>{formatLongDate(moveDate)}</strong>, <strong>{moveTime}</strong>
+              {names.get(moveTo) ? (
+                <>
+                  {" "}
+                  при <strong>{names.get(moveTo)}</strong>
+                </>
+              ) : null}
+              .
+            </p>
           )}
         </div>
       )}
