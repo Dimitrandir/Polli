@@ -316,6 +316,21 @@ describe("DayCalendar", () => {
     window.localStorage.clear();
   });
 
+  it("forgets a picked day when moving is cancelled with Назад", async () => {
+    const user = userEvent.setup();
+    render(<DayCalendar initialDate={DAY} />);
+    await user.click(await screen.findByText("Димка Тошева"));
+    let dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: /Премести \(друг ден/ }));
+    dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Дата" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Нова дата" })).getByRole("button", { name: /22 октомври/ }));
+    expect(within(dialog).getByRole("button", { name: "Дата" })).toHaveTextContent("22.10.2026");
+    await user.click(within(dialog).getByRole("button", { name: "Назад" }));
+    await user.click(within(dialog).getByRole("button", { name: /Премести \(друг ден/ }));
+    expect(within(dialog).getByRole("button", { name: "Дата" })).toHaveTextContent("19.10.2026");
+  });
+
   it("moves a visit from its card to another day, time and specialist", async () => {
     const user = userEvent.setup();
     vi.spyOn(window, "confirm").mockReturnValue(true);
@@ -324,11 +339,15 @@ describe("DayCalendar", () => {
     let dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /Премести \(друг ден/ }));
     dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByLabelText("Дата")).toHaveValue(DAY);
+    expect(within(dialog).getByRole("button", { name: "Дата" })).toHaveTextContent("19.10.2026");
     expect(within(dialog).getByLabelText("Начален час")).toHaveValue("10:00");
-    fireEvent.change(within(dialog).getByLabelText("Дата"), { target: { value: "2026-10-22" } });
+    // Our own month grid, not the browser's date picker (the iPad's "Reset" fooled the page).
+    await user.click(within(dialog).getByRole("button", { name: "Дата" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Нова дата" })).getByRole("button", { name: /22 октомври/ }));
+    expect(screen.queryByRole("dialog", { name: "Нова дата" })).not.toBeInTheDocument();
     fireEvent.change(within(dialog).getByLabelText("Начален час"), { target: { value: "15:30" } });
     await user.selectOptions(within(dialog).getByLabelText("Специалист"), "2");
+    expect(within(dialog).getByText(/Ще се премести на/)).toHaveTextContent("22 октомври, 15:30 при");
     await user.click(within(dialog).getByRole("button", { name: "Премести" }));
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/staff/bookings/5/move",
