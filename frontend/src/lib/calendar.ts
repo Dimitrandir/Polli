@@ -159,6 +159,14 @@ export function weekTitle(monday: string, sunday: string): string {
 }
 
 /** Round a tap on the grid down to the 15-minute line above it. */
+/** Staff start visits only on the hour or the half hour (10:00, 10:30), at the salon's request. */
+export const STAFF_START_STEP = 30;
+
+/** The first start on the `step` grid at or after `minutes`, e.g. 14:47 → 15:00. */
+export function nextStart(minutes: number, step = STAFF_START_STEP): number {
+  return Math.max(0, Math.min(24 * 60 - step, Math.ceil(minutes / step) * step));
+}
+
 export function snapMinutes(minutes: number, step = 15): number {
   return Math.max(0, Math.min(24 * 60 - step, Math.floor(minutes / step) * step));
 }

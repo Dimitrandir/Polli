@@ -25,7 +25,7 @@ import {
   hourRange,
   salonClock,
   salonDateTime,
-  snapMinutes,
+  nextStart,
   specialistColor,
   weekTitle,
   type Block,
@@ -305,7 +305,7 @@ export function DayCalendar({
   function openNew(column?: GridColumn, minutes?: number) {
     const target = column ?? columns.find((c) => c.date === now.date) ?? columns[0];
     if (!target) return;
-    const fallback = target.date === now.date ? snapMinutes(now.minutes + 15) : top;
+    const fallback = target.date === now.date ? nextStart(now.minutes) : top;
     setDraft({
       date: target.date,
       specialist: target.specialist,
