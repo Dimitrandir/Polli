@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { CalendarPlus, Lock, Pencil, Phone, Trash2 } from "lucide-react";
+import { Ban, CalendarPlus, Lock, Pencil, Phone, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -146,16 +146,6 @@ function CardTab({
     }
   }
 
-  function toggleBlock() {
-    if (card.is_blocked) {
-      void saveClient({ is_blocked: false });
-      return;
-    }
-    const reason = window.prompt("Да блокирам ли клиента за онлайн резервации? Причина (по желание):", "");
-    if (reason === null) return;
-    void saveClient({ is_blocked: true, blocked_reason: reason });
-  }
-
   const stats = card.stats;
 
   return (
@@ -183,11 +173,7 @@ function CardTab({
         </button>
       </div>
       {card.email && <p className="text-sm text-neutral-600">{card.email}</p>}
-      {card.is_blocked && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-          ⛔ Блокиран за онлайн резервации{card.blocked_reason ? `: ${card.blocked_reason}` : ""}
-        </p>
-      )}
+      <BlockPanel card={card} busy={busy} onSave={saveClient} />
 
       {editing && (
         <ContactsForm
@@ -196,7 +182,6 @@ function CardTab({
           onSave={async (changes) => {
             if (await saveClient(changes)) setEditing(false);
           }}
-          onToggleBlock={toggleBlock}
         />
       )}
 
@@ -355,6 +340,98 @@ function PrivateNotes({
   );
 }
 
+/**
+ * Block a client from booking online (with a reason only the salon sees), or lift the block.
+ * The team can still book a blocked client from the calendar.
+ */
+function BlockPanel({
+  card,
+  busy,
+  onSave,
+}: {
+  card: ClientCard;
+  busy: boolean;
+  onSave: (changes: ClientChanges) => Promise<boolean>;
+}) {
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState("");
+
+  if (card.is_blocked) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
+        <p className="font-semibold">⛔ Блокиран за онлайн записване</p>
+        {card.blocked_reason && <p className="mt-0.5">Причина: {card.blocked_reason}</p>}
+        <p className="mt-0.5 text-xs text-red-700">
+          {card.blocked_at && `От ${formatShortDate(card.blocked_at)}. `}
+          Сайтът и асистентът не приемат часове от него. Салонът може да го записва от календара.
+        </p>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void onSave({ is_blocked: false })}
+          className="mt-2 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 disabled:opacity-50"
+        >
+          Отблокирай
+        </button>
+      </div>
+    );
+  }
+
+  if (!asking) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        className="inline-flex items-center gap-2 rounded-full border border-red-300 px-4 py-2 text-sm text-red-700"
+      >
+        <Ban size={14} /> Блокирай за онлайн записване
+      </button>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (await onSave({ is_blocked: true, blocked_reason: reason.trim() })) {
+          setAsking(false);
+          setReason("");
+        }
+      }}
+      className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-3"
+    >
+      <p className="text-sm text-red-800">
+        Клиентът няма да може да запазва часове през сайта и асистента. Ще вижда, че трябва да се обади в салона.
+      </p>
+      <Field label="Причина (вижда се само от салона)">
+        <input
+          value={reason}
+          maxLength={255}
+          placeholder="напр. две неявявания"
+          onChange={(e) => setReason(e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={busy}
+          className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+        >
+          Блокирай
+        </button>
+        <button
+          type="button"
+          onClick={() => setAsking(false)}
+          className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm text-neutral-700"
+        >
+          Отказ
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-neutral-50 px-1 py-2">
@@ -368,12 +445,10 @@ function ContactsForm({
   card,
   busy,
   onSave,
-  onToggleBlock,
 }: {
   card: ClientCard;
   busy: boolean;
   onSave: (changes: ClientChanges) => void;
-  onToggleBlock: () => void;
 }) {
   const [form, setForm] = useState({
     first_name: card.first_name,
@@ -417,14 +492,6 @@ function ContactsForm({
           className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
         >
           Запази
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onToggleBlock}
-          className="rounded-lg border border-red-300 px-4 py-2 text-sm text-red-700 disabled:opacity-50"
-        >
-          {card.is_blocked ? "Отблокирай" : "Блокирай"}
         </button>
         {card.created_at && (
           <span className="text-xs text-neutral-500">Клиент от {formatShortDate(card.created_at)}</span>

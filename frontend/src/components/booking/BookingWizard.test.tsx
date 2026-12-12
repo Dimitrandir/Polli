@@ -180,4 +180,21 @@ describe("BookingWizard", () => {
     expect(screen.getByRole("link", { name: /Обадете се: 0888 111 222/ })).toHaveAttribute("href", "tel:0888111222");
     expect(screen.queryByRole("button", { name: "09:00" })).not.toBeInTheDocument();
   });
+
+  it("asks a client the salon blocked to call instead of booking", async () => {
+    fetchMock.mockImplementation((url: string) => {
+      if (url === "/api/auth/session")
+        return json({
+          authenticated: true,
+          google_client_id: "",
+          user: { email: "p@x.bg", name: "Петя", has_profile: true, unread_messages: 0, online_blocked: true },
+        });
+      throw new Error(`unexpected ${url}`);
+    });
+
+    render(<BookingWizard initialCategories={categories} salonPhone="0888 111 222" />);
+    expect(await screen.findByText("В момента не можем да приемем онлайн резервация.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Обадете се: 0888 111 222/ })).toHaveAttribute("href", "tel:0888111222");
+    expect(screen.queryByRole("radio", { name: /Поли/ })).not.toBeInTheDocument();
+  });
 });

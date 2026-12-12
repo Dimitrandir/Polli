@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Phone } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
+import { accountApi } from "@/lib/account-api";
 import { api, ApiError, type Category } from "@/lib/api";
 import { initialState, nextStep, previousStep, reducer, type Step } from "@/lib/booking-state";
 
@@ -18,15 +19,19 @@ import { TimeStep } from "./TimeStep";
 export function BookingWizard({
   initialCategories,
   preselect,
+  salonPhone,
 }: {
   initialCategories?: Category[];
   /** Id of a service to start with, e.g. from "Запази час" on the services page. */
   preselect?: number;
+  /** For the call button when the salon does not take online bookings from this client. */
+  salonPhone?: string;
 }) {
   const [state, dispatch] = useReducer(reducer, undefined, () => initialState());
   const [categories, setCategories] = useState<Category[] | null>(initialCategories ?? null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
 
@@ -37,6 +42,20 @@ export function BookingWizard({
       .then(setCategories)
       .catch((e: unknown) => setLoadError(e instanceof ApiError ? e.message : String(e)));
   }, [categories]);
+
+  // A logged-in client the salon blocked learns it before choosing anything, not at the last step.
+  useEffect(() => {
+    let live = true;
+    accountApi
+      .session()
+      .then((s) => {
+        if (live && s.user?.online_blocked) setBlocked(true);
+      })
+      .catch(() => null);
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const preselected = useRef(false);
   useEffect(() => {
@@ -65,6 +84,8 @@ export function BookingWizard({
     previousIndex.current = index;
   }
   const offset = reduceMotion ? 0 : 40 * direction.current;
+
+  if (blocked) return <CallInstead phone={salonPhone ?? ""} />;
 
   return (
     <div ref={topRef} className="scroll-mt-24">
@@ -132,6 +153,25 @@ export function BookingWizard({
       </div>
 
       {state.step !== "done" && <MobileBar state={state} onNext={next} />}
+    </div>
+  );
+}
+
+/** The salon does not take online bookings from this client: the same words the server answers with, and a call button. */
+function CallInstead({ phone }: { phone: string }) {
+  return (
+    <div role="status" className="flex flex-col items-center rounded-3xl bg-surface px-6 py-12 text-center ring-1 ring-line">
+      <Phone className="size-8 text-accent" />
+      <p className="mt-4 font-semibold text-ink">В момента не можем да приемем онлайн резервация.</p>
+      <p className="mt-1 text-sm text-ink-soft">Моля, свържете се със салона по телефона.</p>
+      {phone && (
+        <a
+          href={`tel:${phone.replace(/[^\d+]/g, "")}`}
+          className="mt-5 inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink"
+        >
+          <Phone className="size-4" /> Обадете се: {phone}
+        </a>
+      )}
     </div>
   );
 }

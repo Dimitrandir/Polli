@@ -78,6 +78,7 @@ def client_card(client, user):
         "notes": client.notes,
         "is_blocked": client.is_blocked,
         "blocked_reason": client.blocked_reason,
+        "blocked_at": client.blocked_at,
         "created_at": client.created_at,
         "stats": {**counts, "spent": f"{spent or 0:.2f}"},
         "has_account": client.user_id is not None,
