@@ -4,7 +4,7 @@ import { LoaderCircle, Minus, Plus, Search, UserPlus, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { ApiError } from "@/lib/api";
-import { clockLabel, salonDateTime } from "@/lib/calendar";
+import { clockLabel, salonDateTime, STAFF_START_STEP } from "@/lib/calendar";
 import { formatDuration, formatLongDate, formatPrice } from "@/lib/format";
 import { staffApi, type StaffSpecialist, type NewClient, type StaffClient, type StaffService } from "@/lib/staff-api";
 
@@ -241,7 +241,7 @@ export function NewBookingSheet({
             </select>
           </Field>
           <Field label="Начало">
-            <TimeField title="Начало" value={time} onChange={setTime} />
+            <TimeField title="Начало" value={time} onChange={setTime} step={STAFF_START_STEP} strict />
           </Field>
         </div>
 

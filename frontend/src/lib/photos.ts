@@ -6,7 +6,7 @@ export type Photo = { src: string; alt: string };
 
 /**
  * Where a tile's services come from: a group of the price list (by its name, any case), and optionally only the
- * services whose name contains one of the words, so "Педикюр" can take just the pedicures out of "Гел лак".
+ * services whose name contains one of the words, so "Педикюр" can take just the foot services out of "Други услуги".
  */
 export type TileSource = { group: string; only?: string[] };
 
@@ -44,10 +44,7 @@ export const SERVICE_TILES: (Photo & { title: string; sources: TileSource[] })[]
     src: "/photos/salon/manikyur-2.jpg",
     alt: "Маникюр в салона",
     sources: [
-      { group: "Гел лак", only: ["маникюр", "сваляне"] },
-      { group: "Ноктопластика" },
-      { group: "Маникюр и педикюр", only: ["маникюр"] },
-      { group: "Декорации на нокти" },
+      { group: "Маникюр" },
       { group: "Други услуги", only: ["ръце"] },
     ],
   },
@@ -56,8 +53,7 @@ export const SERVICE_TILES: (Photo & { title: string; sources: TileSource[] })[]
     src: "/photos/salon/pedikyur-1.jpg",
     alt: "Педикюр в салона",
     sources: [
-      { group: "Гел лак", only: ["педикюр"] },
-      { group: "Маникюр и педикюр", only: ["педикюр"] },
+      { group: "Педикюр" },
       { group: "Други услуги", only: ["ходила"] },
     ],
   },
@@ -101,9 +97,8 @@ const GROUP_PHOTOS: Record<string, string> = {
   "боядисване и кичури": "/photos/salon/boyadisvane-1.jpg",
   "къдрене и изправяне": "/photos/salon/stayling-2.jpg",
   "терапии за коса": "/photos/salon/terapiya-3.jpg",
-  "гел лак": "/photos/salon/manikyur-2.jpg",
-  "ноктопластика": "/photos/salon/manikyur-1.jpg",
-  "маникюр и педикюр": "/photos/salon/pedikyur-1.jpg",
+  "маникюр": "/photos/salon/manikyur-2.jpg",
+  "педикюр": "/photos/salon/pedikyur-1.jpg",
 };
 
 export function groupPhoto(name: string): string | null {

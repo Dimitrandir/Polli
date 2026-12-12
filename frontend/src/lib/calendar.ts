@@ -74,6 +74,8 @@ export type Block = {
   booking: StaffBooking;
   /** The first service of the block: the one that is grabbed when dragging. */
   item: number;
+  /** The service that ends the block: dragging the bottom edge changes its end. */
+  lastItem: number;
   specialist: number;
   start: number;
   end: number;
@@ -99,6 +101,7 @@ export function columnBlocks(bookings: StaffBooking[], date: string, specialist:
       const end = minutesInDay(item.end, date);
       if (end <= start) continue; // not on this day
       if (current && start <= current.end) {
+        if (end >= current.end) current.lastItem = item.id;
         current.end = Math.max(current.end, end);
         current.services.push(item.service_name);
       } else {
@@ -106,6 +109,7 @@ export function columnBlocks(bookings: StaffBooking[], date: string, specialist:
           key: `${booking.id}-${item.id}`,
           booking,
           item: item.id,
+          lastItem: item.id,
           specialist,
           start,
           end,
@@ -155,6 +159,14 @@ export function weekTitle(monday: string, sunday: string): string {
 }
 
 /** Round a tap on the grid down to the 15-minute line above it. */
+/** Staff start visits only on the hour or the half hour (10:00, 10:30), at the salon's request. */
+export const STAFF_START_STEP = 30;
+
+/** The first start on the `step` grid at or after `minutes`, e.g. 14:47 → 15:00. */
+export function nextStart(minutes: number, step = STAFF_START_STEP): number {
+  return Math.max(0, Math.min(24 * 60 - step, Math.ceil(minutes / step) * step));
+}
+
 export function snapMinutes(minutes: number, step = 15): number {
   return Math.max(0, Math.min(24 * 60 - step, Math.floor(minutes / step) * step));
 }

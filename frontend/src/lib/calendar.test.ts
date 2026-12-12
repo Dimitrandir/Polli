@@ -7,6 +7,7 @@ import {
   minutesInDay,
   salonClock,
   salonDateTime,
+  nextStart,
   snapMinutes,
   specialistColor,
   visibleHours,
@@ -70,6 +71,10 @@ describe("calendar", () => {
     expect(salonDateTime(DAY, 10 * 60 + 15)).toBe("2026-10-19T10:15:00");
     expect(snapMinutes(10 * 60 + 14)).toBe(10 * 60);
     expect(snapMinutes(-5)).toBe(0);
+    expect(snapMinutes(10 * 60 + 29, 30)).toBe(10 * 60);
+    expect(nextStart(14 * 60 + 47)).toBe(15 * 60);
+    expect(nextStart(14 * 60 + 30)).toBe(14 * 60 + 30);
+    expect(nextStart(23 * 60 + 50)).toBe(23 * 60 + 30);
   });
 
   it("uses the admin colour or falls back to the palette", () => {

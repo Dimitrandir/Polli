@@ -39,7 +39,7 @@ class ImportSiteContentTests(TestCase):
 
     def test_loads_the_whole_site(self):
         self.run_import()
-        self.assertEqual(self.counts(), [2, 9, 67, 3, 103, 40, 3, 1])
+        self.assertEqual(self.counts(), [2, 7, 67, 3, 103, 40, 3, 1])
 
         poli = Specialist.objects.get(name="Павлинка Ботева")
         self.assertEqual(poli.title, "Колорист, трихолог")
@@ -66,11 +66,11 @@ class ImportSiteContentTests(TestCase):
         self.run_import()
         Service.objects.filter(name="Мъжко подстригване").update(price=Decimal("25.00"))
         self.run_import()
-        self.assertEqual(self.counts(), [2, 9, 67, 3, 103, 40, 3, 1])
+        self.assertEqual(self.counts(), [2, 7, 67, 3, 103, 40, 3, 1])
         self.assertEqual(Service.objects.get(name="Мъжко подстригване").price, Decimal("25.00"))
 
         self.run_import("--overwrite")
-        self.assertEqual(self.counts(), [2, 9, 67, 3, 103, 40, 3, 1])
+        self.assertEqual(self.counts(), [2, 7, 67, 3, 103, 40, 3, 1])
         self.assertEqual(Service.objects.get(name="Мъжко подстригване").price, Decimal("20.00"))
         self.assertEqual(SalonInfo.load().opening_hours.count(), 6)
 

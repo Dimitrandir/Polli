@@ -13,7 +13,7 @@ from apps.staff.roles import can_see_client_phones
 
 from .api import MESSAGE_MAX_LENGTH, MessageSerializer, NewMessageSerializer, conversation
 from .models import Client, ClientNote, Message
-from .phone import normalize_phone
+from .phone import PhoneField, normalize_phone
 from .services import mark_read, post_message
 
 INBOX_LIMIT = 50
@@ -35,7 +35,7 @@ class NoteInputSerializer(serializers.Serializer):
 class ClientUpdateSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=100, required=False)
     last_name = serializers.CharField(max_length=100, required=False, allow_blank=True)
-    phone = serializers.CharField(max_length=32, required=False)
+    phone = PhoneField(required=False)
     email = serializers.EmailField(required=False, allow_blank=True)
     nickname = serializers.CharField(max_length=100, required=False, allow_blank=True)
     notes = serializers.CharField(required=False, allow_blank=True, max_length=5000)

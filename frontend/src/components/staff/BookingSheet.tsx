@@ -4,7 +4,7 @@ import { Ban, CalendarClock, Check, Globe, History, IdCard, Mail, Phone, RotateC
 import { useState } from "react";
 
 import { ApiError } from "@/lib/api";
-import { clockLabel, salonClock, salonDateTime } from "@/lib/calendar";
+import { clockLabel, salonClock, salonDateTime, STAFF_START_STEP } from "@/lib/calendar";
 import { formatLongDate, formatPrice, formatShortDate, formatTime } from "@/lib/format";
 import { staffApi, type StaffSpecialist, type StaffBooking } from "@/lib/staff-api";
 
@@ -184,7 +184,7 @@ export function BookingSheet({
               />
             </Field>
             <Field label="Начален час">
-              <TimeField title="Начален час" value={moveTime} onChange={setMoveTime} />
+              <TimeField title="Начален час" value={moveTime} onChange={setMoveTime} step={STAFF_START_STEP} strict />
             </Field>
           </div>
           <div className="mt-3">

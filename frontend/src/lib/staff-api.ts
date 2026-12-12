@@ -294,6 +294,9 @@ export const staffApi = {
   /** Drag and drop: `item` is the grabbed service, `start` its new salon time without an offset. */
   moveBooking: (id: number, move: { item: number; start: string; specialist: number }) =>
     request<StaffBooking>(`/staff/bookings/${id}/move`, json("POST", move)),
+  /** Drag the bottom edge of a visit: `item` is the service that ends it. */
+  resizeBooking: (id: number, change: { item: number; end: string }) =>
+    request<StaffBooking>(`/staff/bookings/${id}/resize`, json("POST", change)),
   createTimeOff: (block: { specialist: number; start: string; end: string; reason: string }) =>
     request<TimeOff>("/staff/time-off", json("POST", block)),
   deleteTimeOff: (id: number) => request<null>(`/staff/time-off/${id}`, { method: "DELETE" }),
@@ -325,6 +328,7 @@ export const staffApi = {
     request<CatalogGroup>("/staff/catalog/groups", json("POST", { category, name })),
   updateGroup: (id: number, changes: { name?: string; is_active?: boolean }) =>
     request<CatalogGroup>(`/staff/catalog/groups/${id}`, json("PATCH", changes)),
+  deleteGroup: (id: number) => request<void>(`/staff/catalog/groups/${id}`, { method: "DELETE" }),
   settings: () => request<SalonSettings>("/staff/settings"),
   updateSettings: (changes: Partial<Omit<SalonSettings, "defaults" | "default_online_block_message">>) =>
     request<SalonSettings>("/staff/settings", json("PATCH", changes)),

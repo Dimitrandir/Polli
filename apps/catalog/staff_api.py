@@ -183,3 +183,15 @@ class GroupDetailView(APIView):
             setattr(group, field, value.strip() if isinstance(value, str) else value)
         group.save()
         return Response({"id": group.pk, "name": group.name, "is_active": group.is_active})
+
+    def delete(self, request, pk):
+        """Only an empty group can go; one with services is hidden instead, so old bookings keep their service."""
+        group = get_object_or_404(ServiceGroup, pk=pk)
+        count = group.services.count()
+        if count:
+            return Response(
+                {"detail": f"Групата има услуги ({count}). Преместете ги в друга група или скрийте групата."},
+                status=400,
+            )
+        group.delete()
+        return Response(status=204)

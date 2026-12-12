@@ -7,6 +7,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.catalog.models import Service
+from apps.clients.phone import PhoneField
 from apps.clients.services import link_by_email
 from apps.salon.models import SalonInfo
 from apps.staff.models import Specialist
@@ -66,7 +67,7 @@ class SlotSerializer(serializers.Serializer):
 class ClientInputSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=100)
     last_name = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
-    phone = serializers.CharField(max_length=32)
+    phone = PhoneField()
     email = serializers.EmailField(required=False, allow_blank=True, default="")
 
 

@@ -86,6 +86,7 @@ describe("BookingWizard", () => {
     await user.click(screen.getAllByRole("button", { name: /Към данните/ })[0]);
 
     await user.type(await screen.findByLabelText(/^Име \*$/), "Петя");
+    await user.clear(screen.getByLabelText(/^Телефон \*$/));
     await user.type(screen.getByLabelText(/^Телефон \*$/), "0877000111");
     await user.click(screen.getByRole("checkbox"));
     await user.click(screen.getByRole("button", { name: "Потвърди резервацията" }));
@@ -118,12 +119,36 @@ describe("BookingWizard", () => {
     await user.click(await screen.findByRole("button", { name: "09:00" }));
     await user.click(screen.getAllByRole("button", { name: /Към данните/ })[0]);
     await user.type(await screen.findByLabelText(/^Име \*$/), "Петя");
+    await user.clear(screen.getByLabelText(/^Телефон \*$/));
     await user.type(screen.getByLabelText(/^Телефон \*$/), "0877000111");
     await user.click(screen.getByRole("checkbox"));
     await user.click(screen.getByRole("button", { name: "Потвърди резервацията" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("вече не е свободен");
     expect(await screen.findByRole("heading", { name: "Кога ви е удобно?" })).toBeInTheDocument();
+  });
+
+  it("stops a phone number with a digit missing before sending it", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+      if (url === "/api/availability") return json(availability);
+      throw new Error(`unexpected ${url} ${init?.method ?? "GET"}`);
+    });
+
+    render(<BookingWizard initialCategories={categories} />);
+    await user.click(screen.getByRole("radio", { name: /Без предпочитание/ }));
+    await user.click(screen.getByRole("button", { name: /Боядисване на корени/ }));
+    await user.click(screen.getAllByRole("button", { name: /Продължи/ })[0]);
+    await user.click(await screen.findByRole("button", { name: "09:00" }));
+    await user.click(screen.getAllByRole("button", { name: /Към данните/ })[0]);
+    await user.type(await screen.findByLabelText(/^Име \*$/), "Петя");
+    await user.clear(screen.getByLabelText(/^Телефон \*$/));
+    await user.type(screen.getByLabelText(/^Телефон \*$/), "087700011");
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "Потвърди резервацията" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Невалиден телефонен номер");
+    expect(fetchMock).not.toHaveBeenCalledWith("/api/bookings", expect.anything());
   });
 
   it("greys out a day closed for online booking and offers a call", async () => {

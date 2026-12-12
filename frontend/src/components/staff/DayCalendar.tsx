@@ -25,7 +25,7 @@ import {
   hourRange,
   salonClock,
   salonDateTime,
-  snapMinutes,
+  nextStart,
   specialistColor,
   weekTitle,
   type Block,
@@ -305,7 +305,7 @@ export function DayCalendar({
   function openNew(column?: GridColumn, minutes?: number) {
     const target = column ?? columns.find((c) => c.date === now.date) ?? columns[0];
     if (!target) return;
-    const fallback = target.date === now.date ? snapMinutes(now.minutes + 15) : top;
+    const fallback = target.date === now.date ? nextStart(now.minutes) : top;
     setDraft({
       date: target.date,
       specialist: target.specialist,
@@ -330,6 +330,19 @@ export function DayCalendar({
       setError(null);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Не успях да преместя часа.");
+    }
+    void load();
+  }
+
+  async function resize(block: Block, column: GridColumn, end: number) {
+    const longer = end > block.end;
+    const question = `Да ${longer ? "удължа" : "скъся"} ли часа на ${block.booking.client.name}: ${clockLabel(block.start)} - ${clockLabel(end)}?`;
+    if (!window.confirm(question)) return;
+    try {
+      await staffApi.resizeBooking(block.booking.id, { item: block.lastItem, end: salonDateTime(column.date, end) });
+      setError(null);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Не успях да променя часа.");
     }
     void load();
   }
@@ -604,6 +617,7 @@ export function DayCalendar({
               onOpenBooking={setSelectedId}
               onOpenTimeOff={(timeOff, column) => setOpenTimeOff({ timeOff, column })}
               onMove={move}
+              onResize={resize}
             />
           )}
         </div>
