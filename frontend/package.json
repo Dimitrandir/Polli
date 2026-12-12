@@ -16,7 +16,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.55.0",
     "motion": "^14.1.0",
-    "next": "15.5.29",
+    "next": "16.5.1",
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },
@@ -31,7 +31,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.1.2",
     "eslint": "^9",
-    "eslint-config-next": "15.5.29",
+    "eslint-config-next": "16.5.1",
     "jsdom": "^29.1.1",
     "tailwindcss": "^4",
     "typescript": "^5",
