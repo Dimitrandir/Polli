@@ -1,12 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import { Camera, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { Camera, Check, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api";
-import { specialistColor } from "@/lib/calendar";
+import { PALETTE, specialistColor } from "@/lib/calendar";
 import { mediaPath } from "@/lib/site";
 import { staffApi, type Hours, type TeamMember, type TeamMemberChanges } from "@/lib/staff-api";
 
@@ -192,7 +192,7 @@ function MemberSheet({
 
 type Run = (action: () => Promise<TeamMember>, done?: string) => Promise<boolean>;
 
-function ProfileTab({ member, busy, run }: { member: TeamMember; busy: boolean; run: Run }) {
+export function ProfileTab({ member, busy, run }: { member: TeamMember; busy: boolean; run: Run }) {
   const [form, setForm] = useState({ name: member.name, title: member.title, bio: member.bio, color: member.color });
   const file = useRef<HTMLInputElement>(null);
   const photo = mediaPath(member.photo);
@@ -273,30 +273,70 @@ function ProfileTab({ member, busy, run }: { member: TeamMember; busy: boolean; 
           className={inputClass}
         />
       </Field>
-      <Field label="Цвят в календара">
-        <div className="flex items-center gap-3">
+      {/* iPad Safari: the native colour popover did not reliably report the new
+          value, so "Запази" never appeared. Swatches change the colour with one
+          tap, the native picker stays for other shades (also read on blur), and
+          the save button is always on screen, sticky at the bottom. */}
+      <div>
+        <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500">
+          Цвят в календара
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {PALETTE.map((c) => {
+            const picked = form.color.toLowerCase() === c;
+            return (
+              <button
+                key={c}
+                type="button"
+                disabled={disabled}
+                aria-label={`Цвят ${c}`}
+                aria-pressed={picked}
+                onClick={() => setForm({ ...form, color: c })}
+                className={clsx(
+                  "flex h-11 w-11 items-center justify-center rounded-full transition-transform disabled:opacity-50",
+                  picked ? "scale-110 ring-4 ring-neutral-900 ring-offset-2" : "shadow",
+                )}
+                style={{ background: c }}
+              >
+                {picked && <Check size={22} strokeWidth={3} className="text-white drop-shadow" />}
+              </button>
+            );
+          })}
           <input
             type="color"
+            aria-label="Друг цвят"
             disabled={disabled}
             value={form.color || "#17a2b0"}
             onChange={(e) => setForm({ ...form, color: e.target.value })}
-            className="h-10 w-16 rounded border border-neutral-300"
+            onBlur={(e) => e.target.value !== (form.color || "#17a2b0") && setForm({ ...form, color: e.target.value })}
+            className="h-10 w-14 rounded border border-neutral-300"
           />
           {form.color && !disabled && (
-            <button onClick={() => setForm({ ...form, color: "" })} className="text-sm text-neutral-500">
+            <button type="button" onClick={() => setForm({ ...form, color: "" })} className="text-sm text-neutral-500">
               автоматичен
             </button>
           )}
         </div>
-      </Field>
-      {changed && !disabled && (
-        <button
-          disabled={busy || !form.name.trim()}
-          onClick={() => run(() => staffApi.updateTeamMember(member.id, form))}
-          className="w-full rounded-xl bg-[var(--staff)] py-3 font-semibold text-white disabled:opacity-60"
-        >
-          Запази
-        </button>
+        <p className="mt-2 flex items-center gap-2 text-sm text-neutral-700" aria-live="polite">
+          <span
+            className="inline-block h-5 w-10 rounded border border-neutral-300"
+            style={{ background: form.color || "repeating-linear-gradient(45deg,#e5e5e5 0 4px,#fff 4px 8px)" }}
+          />
+          {form.color ? "Избран цвят" : "Автоматичен цвят"}
+          {form.color !== member.color && <span className="font-semibold text-[var(--staff)]">· не е запазен</span>}
+        </p>
+      </div>
+      {!disabled && (
+        <div className="sticky bottom-0 -mx-4 bg-white px-4 pb-1 pt-2">
+          <button
+            type="button"
+            disabled={busy || !changed || !form.name.trim()}
+            onClick={() => run(() => staffApi.updateTeamMember(member.id, form))}
+            className="w-full rounded-xl bg-[var(--staff)] py-3 font-semibold text-white disabled:opacity-40"
+          >
+            {changed ? "Запази" : "Няма промени"}
+          </button>
+        </div>
       )}
     </div>
   );
