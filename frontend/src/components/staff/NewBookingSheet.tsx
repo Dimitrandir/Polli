@@ -17,6 +17,10 @@ export type NewBookingDraft = { date: string; specialist: number; minutes: numbe
 export const DURATION_CHOICES = [30, 45, 60, 90, 120, 150, 180];
 const DURATION_STEP = 15;
 const MAX_DURATION = 12 * 60;
+/** Quick choices for how long blocked time lasts, in minutes. */
+export const BLOCK_CHOICES = [30, 60, 90, 120];
+const BLOCK_STEP = 30;
+const DAY_END = 24 * 60 - 1;
 
 const EMPTY_CLIENT: NewClient = { first_name: "", last_name: "", phone: "", email: "" };
 
@@ -50,7 +54,8 @@ export function NewBookingSheet({
   // How long the whole visit takes when staff set it themselves; null = the services' usual time.
   const [customDuration, setCustomDuration] = useState<number | null>(null);
   const [kind, setKind] = useState<"booking" | "block">("booking");
-  const [blockEnd, setBlockEnd] = useState(clockLabel(Math.min(draft.minutes + 60, 24 * 60 - 1)));
+  // How long the blocked time lasts; the end ("до 14:30") follows from the start.
+  const [blockMinutes, setBlockMinutes] = useState(60);
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +80,8 @@ export function NewBookingSheet({
   };
   const [h, m] = time.split(":").map(Number);
   const startMinutes = h * 60 + m;
+  const blockEndMinutes = Math.min(startMinutes + blockMinutes, DAY_END);
+  const blockEnd = clockLabel(blockEndMinutes);
 
   const clientId = client?.id;
   useEffect(() => {
@@ -110,8 +117,7 @@ export function NewBookingSheet({
 
   async function saveBlock() {
     setError(null);
-    const [eh, em] = blockEnd.split(":").map(Number);
-    const endMinutes = eh * 60 + em;
+    const endMinutes = blockEndMinutes;
     if (endMinutes <= startMinutes) return setError("Краят трябва да е след началото.");
     setSaving(true);
     try {
@@ -247,9 +253,12 @@ export function NewBookingSheet({
 
         {kind === "block" ? (
           <>
-            <Field label="До">
-              <TimeField title="До" value={blockEnd} onChange={setBlockEnd} />
-            </Field>
+            <BlockLengthPicker
+              value={blockMinutes}
+              end={blockEnd}
+              max={Math.max(DAY_END - startMinutes, BLOCK_STEP)}
+              onChange={setBlockMinutes}
+            />
             <Field label="Причина">
               <input value={reason} onChange={(e) => setReason(e.target.value)} className={inputClass} />
             </Field>
@@ -424,6 +433,59 @@ function DurationPicker({
             {formatDuration(m)}
           </button>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/** Bubbles "+30 мин … +120 мин" and a ±30 stepper; the end time is worked out and shown as "до 14:30". */
+function BlockLengthPicker({
+  value,
+  end,
+  max,
+  onChange,
+}: {
+  value: number;
+  end: string;
+  max: number;
+  onChange: (minutes: number) => void;
+}) {
+  const chip = (active: boolean) =>
+    `rounded-full border px-4 py-2 text-sm ${
+      active
+        ? "border-[var(--staff)] bg-[var(--staff)] font-semibold text-white"
+        : "border-neutral-300 text-neutral-700 hover:bg-neutral-50"
+    }`;
+  return (
+    <div role="group" aria-label="Колко време">
+      <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-neutral-500">Колко време</span>
+      <div className="flex flex-wrap gap-2">
+        {BLOCK_CHOICES.map((m) => (
+          <button key={m} aria-pressed={value === m} onClick={() => onChange(m)} className={chip(value === m)}>
+            +{m} мин
+          </button>
+        ))}
+      </div>
+      <div className="mt-3 flex items-center gap-2">
+        <button
+          aria-label="30 минути по-малко"
+          disabled={value - BLOCK_STEP < BLOCK_STEP}
+          onClick={() => onChange(value - BLOCK_STEP)}
+          className="rounded-full border border-neutral-300 p-2 text-neutral-700 disabled:opacity-40"
+        >
+          <Minus size={16} />
+        </button>
+        <span aria-live="polite" className="min-w-36 text-center text-neutral-700">
+          {formatDuration(value)} · <span className="text-lg font-semibold text-neutral-900">до {end}</span>
+        </span>
+        <button
+          aria-label="30 минути повече"
+          disabled={value + BLOCK_STEP > max}
+          onClick={() => onChange(value + BLOCK_STEP)}
+          className="rounded-full border border-neutral-300 p-2 text-neutral-700 disabled:opacity-40"
+        >
+          <Plus size={16} />
+        </button>
       </div>
     </div>
   );
