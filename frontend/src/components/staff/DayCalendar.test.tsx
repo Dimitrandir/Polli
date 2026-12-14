@@ -191,6 +191,26 @@ describe("DayCalendar", () => {
     );
   });
 
+  it("blocks time with the length bubbles and shows the end", async () => {
+    const user = userEvent.setup();
+    render(<DayCalendar initialDate={DAY} />);
+    await screen.findByText("Димка Тошева");
+    await user.click(screen.getByRole("button", { name: "Нов час" }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("tab", { name: "Блокирай време" }));
+    await user.click(within(dialog).getByRole("button", { name: "+90 мин" }));
+    expect(within(dialog).getByText("до 11:30")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "30 минути повече" }));
+    expect(within(dialog).getByText("до 12:00")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: /Запази/ }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/staff/time-off",
+      expect.objectContaining({
+        body: JSON.stringify({ specialist: 1, start: `${DAY}T10:00:00`, end: `${DAY}T12:00:00`, reason: "" }),
+      }),
+    );
+  });
+
   it("removes blocked time", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     const user = userEvent.setup();
