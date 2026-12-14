@@ -155,6 +155,34 @@ class StaffBookingTests(StaffApiTestCase):
         self.assertEqual(response.status_code, 201, response.content)
         self.assertEqual(Client.objects.get(phone="+359899111222").full_name, "Ана Петрова")
 
+    def test_create_outside_working_hours(self):
+        # Working hours are 9–18: staff can book at 8:00 and 18:30, online clients cannot.
+        self.login()
+        for hour, minute in ((8, 0), (18, 30)):
+            response = self.api.post(
+                reverse("api:staff-booking-create"),
+                {
+                    "client": self.client_obj.pk,
+                    "specialist": self.poli.pk,
+                    "services": [self.cut.pk],
+                    "start": at(self.day, hour, minute).isoformat(),
+                },
+                format="json",
+            )
+            self.assertEqual(response.status_code, 201, response.content)
+        sunday = self.day + timedelta(days=6 - self.day.weekday())
+        response = self.api.post(
+            reverse("api:staff-booking-create"),
+            {
+                "client": self.client_obj.pk,
+                "specialist": self.poli.pk,
+                "services": [self.cut.pk],
+                "start": at(sunday, 11).isoformat(),
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.content)
+
     def test_create_rejects_clash(self):
         self.book(self.poli, self.colour, at(self.day, 10))
         self.login()
@@ -328,16 +356,23 @@ class StaffMoveTests(StaffApiTestCase):
             [i.start_at for i in booking.items.order_by("start_at")], [at(self.day, 13), at(self.day, 13, 45)]
         )
 
-    def test_rejects_clash_time_off_and_closed_hours(self):
+    def test_rejects_clash_and_time_off(self):
         booking = self.book(self.poli, self.cut, at(self.day, 10))
         self.book(self.ivan, self.cut, at(self.day, 12))
         TimeOff.objects.create(specialist=self.poli, start=at(self.day, 14), end=at(self.day, 15))
         self.login()
         self.assertIn("има час", self.move(booking, at(self.day, 12, 15), self.ivan).json()["detail"])
         self.assertIn("отсъства", self.move(booking, at(self.day, 14, 30), self.poli).json()["detail"])
-        self.assertIn("не работи", self.move(booking, at(self.day, 17, 30), self.poli).json()["detail"])
         booking.refresh_from_db()
         self.assertEqual(booking.start_at, at(self.day, 10))
+
+    def test_moves_outside_working_hours(self):
+        # Working hours are 9–18; the team may still use the grey part of the calendar.
+        booking = self.book(self.poli, self.cut, at(self.day, 10))
+        self.login()
+        self.assertEqual(self.move(booking, at(self.day, 17, 30), self.poli).status_code, 200)
+        booking.refresh_from_db()
+        self.assertEqual(booking.end_at, at(self.day, 18, 15))
 
     def test_rejects_specialist_who_does_not_do_the_service(self):
         booking = self.book(self.poli, self.cut, at(self.day, 10))

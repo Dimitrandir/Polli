@@ -188,8 +188,8 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "SIS Esthetics <no-rep
 # --- Booking rules -----------------------------------------------------------
 # All durations are in minutes.
 BOOKING = {
-    # Granularity of the start times offered to clients.
-    "SLOT_STEP_MINUTES": int(os.environ.get("BOOKING_SLOT_STEP_MINUTES", 15)),
+    # Granularity of the start times offered to clients: on the hour and the half hour, like the staff calendar.
+    "SLOT_STEP_MINUTES": int(os.environ.get("BOOKING_SLOT_STEP_MINUTES", 30)),
     # Clients cannot book a start time sooner than this from now.
     "MIN_NOTICE_MINUTES": int(os.environ.get("BOOKING_MIN_NOTICE_MINUTES", 60)),
     # How far ahead the calendar is open.

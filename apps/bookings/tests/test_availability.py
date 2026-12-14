@@ -28,11 +28,29 @@ class SingleServiceTests(SalonTestCase):
         engine = AvailabilityEngine(list(requests), parallel=parallel, now=now)
         return engine.slots_for_day(day or self.day)
 
-    def test_whole_day_on_a_15_minute_grid(self):
+    def test_whole_day_on_the_hour_and_half_hour(self):
         slots = self.slots(ItemRequest(self.colour, self.poli))
         self.assertEqual(slots[0].start, at(self.day, 9))
         # 90 min service, closing at 18:00 -> last start 16:30.
         self.assertEqual(slots[-1].start, at(self.day, 16, 30))
+        self.assertEqual(len(slots), (16 * 60 + 30 - 9 * 60) // 30 + 1)
+        self.assertTrue(all(s.start.minute in (0, 30) for s in slots))
+
+    def test_after_a_45_minute_visit_the_next_start_is_the_half_hour(self):
+        self.book(self.ivan, self.cut, at(self.day, 9))  # 9:00–9:45
+        starts = [s.start for s in self.slots(ItemRequest(self.cut, self.ivan))]
+        self.assertEqual(starts[0], at(self.day, 10))
+        self.assertNotIn(at(self.day, 9, 45), starts)
+
+    def test_online_only_within_working_hours(self):
+        starts = {s.start for s in self.slots(ItemRequest(self.cut, self.poli))}
+        self.assertNotIn(at(self.day, 8, 30), starts)
+        self.assertNotIn(at(self.day, 17, 30), starts)  # 45 min would end after 18:00
+        self.assertIsNone(AvailabilityEngine([ItemRequest(self.cut, self.poli)]).plan_at(at(self.day, 8)))
+
+    @override_settings(BOOKING={**settings.BOOKING, "SLOT_STEP_MINUTES": 15})
+    def test_step_can_still_be_15_minutes(self):
+        slots = self.slots(ItemRequest(self.colour, self.poli))
         self.assertEqual(len(slots), (16 * 60 + 30 - 9 * 60) // 15 + 1)
 
     def test_existing_booking_and_buffer_block_the_specialist(self):
@@ -69,7 +87,7 @@ class SingleServiceTests(SalonTestCase):
         sunday = self.day + timedelta(days=6)
         ScheduleOverride.objects.create(specialist=self.poli, date=sunday, start_time=time(10), end_time=time(12))
         slots = self.slots(ItemRequest(self.colour, self.poli), day=sunday)
-        self.assertEqual([s.start for s in slots], [at(sunday, 10), at(sunday, 10, 15), at(sunday, 10, 30)])
+        self.assertEqual([s.start for s in slots], [at(sunday, 10), at(sunday, 10, 30)])
 
     def test_any_specialist_falls_back_to_the_next_free_one(self):
         self.book(self.poli, self.colour, at(self.day, 9))
@@ -85,7 +103,7 @@ class SingleServiceTests(SalonTestCase):
     def test_minimum_notice(self):
         now = at(self.day, 10, 5)
         slots = self.slots(ItemRequest(self.colour, self.poli), now=now)
-        self.assertEqual(slots[0].start, at(self.day, 11, 15))
+        self.assertEqual(slots[0].start, at(self.day, 11, 30))  # 11:05 rounded up to the half hour
 
     @override_settings(BOOKING={**settings.BOOKING, "MAX_DAYS_AHEAD": 3})
     def test_booking_window_limit(self):
@@ -119,7 +137,7 @@ class MultiServiceTests(SalonTestCase):
     def test_sequential_total_duration_must_fit_before_closing(self):
         engine = AvailabilityEngine([ItemRequest(self.cut, self.poli), ItemRequest(self.colour, self.poli)])
         slots = engine.slots_for_day(self.day)
-        self.assertEqual(slots[-1].start, at(self.day, 15, 45))
+        self.assertEqual(slots[-1].start, at(self.day, 15, 30))  # 15:45 is off the half-hour grid
 
     def test_parallel_services_run_at_the_same_time(self):
         engine = AvailabilityEngine([ItemRequest(self.manicure), ItemRequest(self.colour, self.poli)], parallel=True)

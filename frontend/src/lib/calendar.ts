@@ -49,16 +49,21 @@ export function salonDateTime(day: string, minutes: number): string {
   return `${day}T${clockLabel(minutes)}:00`;
 }
 
-/** Hours shown on the grid: from the earliest start to the latest end, 09–19 when there is nothing. */
+/** The staff calendar always shows 08:00–19:00, like the salon asked. */
+export const GRID_HOURS = { from: 8, to: 19 } as const;
+
+/**
+ * Hours shown on the grid: always 08–19, stretched only when a visit or working hours fall outside,
+ * so nothing is ever hidden.
+ */
 export function hourRange(spans: { date: string; start: string; end: string }[]): { from: number; to: number } {
-  let from = Infinity;
-  let to = -Infinity;
+  let from = GRID_HOURS.from * 60;
+  let to = GRID_HOURS.to * 60;
   for (const span of spans) {
     from = Math.min(from, minutesInDay(span.start, span.date));
     to = Math.max(to, minutesInDay(span.end, span.date));
   }
-  if (from === Infinity) return { from: 9, to: 19 };
-  return { from: Math.floor(from / 60), to: Math.max(Math.ceil(to / 60), Math.floor(from / 60) + 1) };
+  return { from: Math.floor(from / 60), to: Math.ceil(to / 60) };
 }
 
 export function visibleHours(schedule: DaySchedule): { from: number; to: number } {

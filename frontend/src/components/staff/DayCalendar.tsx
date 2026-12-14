@@ -23,6 +23,7 @@ import {
   columnBlocks,
   headerDate,
   hourRange,
+  minutesInDay,
   salonClock,
   salonDateTime,
   nextStart,
@@ -305,7 +306,9 @@ export function DayCalendar({
   function openNew(column?: GridColumn, minutes?: number) {
     const target = column ?? columns.find((c) => c.date === now.date) ?? columns[0];
     if (!target) return;
-    const fallback = target.date === now.date ? nextStart(now.minutes) : top;
+    // Another day: the start of the specialist's working time, not the top of the grid (08:00).
+    const firstWork = target.working.length ? minutesInDay(target.working[0].start, target.date) : top;
+    const fallback = target.date === now.date ? nextStart(now.minutes) : nextStart(firstWork);
     setDraft({
       date: target.date,
       specialist: target.specialist,
