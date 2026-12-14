@@ -247,6 +247,67 @@ describe("DayCalendar", () => {
     );
   });
 
+  it("opens a new visit at the tapped time with a finger (iPhone)", async () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {
+      return { left: 52, right: 200, top: 0, bottom: 1000, width: 148, height: 1000, x: 52, y: 0, toJSON: () => ({}) };
+    });
+    render(<DayCalendar initialDate={DAY} />);
+    await screen.findByText("Димка Тошева");
+    const column = screen.getAllByTestId(/^column-/)[0];
+
+    // The column starts at 10:00, so 180 minutes down is 13:00.
+    const point = { clientX: 100, clientY: 180 * 1.4 + 5 };
+    fireEvent.touchStart(column, { touches: [point], changedTouches: [point] });
+    const end = fireEvent.touchEnd(column, { touches: [], changedTouches: [point] });
+
+    expect(end).toBe(false); // the click Safari may add afterwards is cancelled
+    expect(within(screen.getByRole("dialog")).getByText("Специалист")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getByDisplayValue("13:00")).toBeInTheDocument();
+  });
+
+  it("does not open a new visit when the finger scrolls the calendar", async () => {
+    render(<DayCalendar initialDate={DAY} />);
+    await screen.findByText("Димка Тошева");
+    const column = screen.getAllByTestId(/^column-/)[0];
+    fireEvent.touchStart(column, { touches: [{ clientX: 100, clientY: 100 }] });
+    fireEvent.touchMove(column, { touches: [{ clientX: 100, clientY: 160 }] });
+    fireEvent.touchEnd(column, { touches: [], changedTouches: [{ clientX: 100, clientY: 160 }] });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("makes a visit longer with a finger on its bottom edge (iPhone)", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {
+      return { left: 52, right: 200, top: 0, bottom: 1000, width: 148, height: 1000, x: 52, y: 0, toJSON: () => ({}) };
+    });
+    render(<DayCalendar initialDate={DAY} />);
+    const edge = await screen.findByTestId("resize-5-8");
+
+    fireEvent.pointerDown(edge, { pointerType: "touch", clientX: 100, clientY: 60 * 1.4 });
+    const start = fireEvent.touchStart(edge, { touches: [{ clientX: 100, clientY: 60 * 1.4 }] });
+    expect(start).toBe(false); // Safari is told not to scroll or select text
+    const move = fireEvent.touchMove(document, { touches: [{ clientX: 100, clientY: 150 * 1.4 }] });
+    expect(move).toBe(false);
+    expect(screen.getByTestId("resize-preview")).toHaveTextContent("10:00 - 12:30");
+    fireEvent.touchEnd(document, { touches: [], changedTouches: [{ clientX: 100, clientY: 150 * 1.4 }] });
+
+    await vi.waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/staff/bookings/5/resize",
+        expect.objectContaining({ method: "POST", body: JSON.stringify({ item: 8, end: `${DAY}T12:30:00` }) }),
+      ),
+    );
+  });
+
+  it("opens the visit when its bottom edge is only tapped with a finger", async () => {
+    render(<DayCalendar initialDate={DAY} />);
+    const edge = await screen.findByTestId("resize-5-8");
+    fireEvent.touchStart(edge, { touches: [{ clientX: 100, clientY: 84 }] });
+    fireEvent.touchEnd(document, { touches: [], changedTouches: [{ clientX: 100, clientY: 84 }] });
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith("/api/staff/bookings/5/resize", expect.anything());
+  });
+
   it("makes a visit longer by dragging its bottom edge", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {

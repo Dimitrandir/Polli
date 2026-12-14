@@ -192,47 +192,124 @@ export function TimeGrid({
     cleanup.current = stop;
   }
 
-  /** Pen, mouse or finger on the bottom edge: the visit follows it at once (the edge does not scroll). */
+  /** Mouse or pen on the bottom edge: the visit follows it at once. A finger goes through `onResizeTouchStart`. */
   function onResizePointerDown(e: React.PointerEvent, block: Block, columnIndex: number) {
     if (!onResize || block.booking.status !== "confirmed" || (e.pointerType === "mouse" && e.button !== 0)) return;
-    e.stopPropagation();
+    e.stopPropagation(); // the visit itself must not start its own drag
+    if (e.pointerType === "touch") return; // Safari on iPhone/iPad: touch events below, which it can't take over for scrolling
     e.preventDefault();
+    startResize(block, columnIndex, false);
+  }
+
+  /**
+   * A finger on the bottom edge. Listened to natively with `passive: false`, so that `preventDefault` really stops
+   * Safari from scrolling, selecting text or opening its menu — on iOS those take the finger away mid-drag.
+   * A tap without moving opens the visit, as a tap anywhere else on it does.
+   */
+  function onResizeTouchStart(e: TouchEvent, block: Block, columnIndex: number) {
+    if (!onResize || block.booking.status !== "confirmed" || e.touches.length !== 1) return;
+    e.preventDefault();
+    e.stopPropagation();
+    startResize(block, columnIndex, true, e.touches[0].clientY);
+  }
+
+  function startResize(block: Block, columnIndex: number, touch: boolean, startY = 0) {
     const column = columnRefs.current[columnIndex];
-    if (!column) return;
+    if (!column || !onResize) return;
     cleanup.current?.();
     let state: Resize = { block, column: columnIndex, end: block.end };
+    let moved = false;
     setResize(state);
-    const onMoveEdge = (ev: PointerEvent) => {
-      autoScroll(ev.clientX, ev.clientY);
-      const raw = top + (ev.clientY - column.getBoundingClientRect().top) / PX;
+    const follow = (x: number, y: number) => {
+      if (Math.abs(y - startY) > 6) moved = true;
+      autoScroll(x, y);
+      const raw = top + (y - column.getBoundingClientRect().top) / PX;
       const end = Math.max(block.start + RESIZE_STEP, Math.min(24 * 60, Math.round(raw / RESIZE_STEP) * RESIZE_STEP));
       if (end !== state.end) {
         state = { ...state, end };
         setResize(state);
       }
     };
-    const finish = (ev: Event) => {
+    const finish = (commit: boolean) => {
       cleanup.current?.();
       cleanup.current = null;
       setResize(null);
       suppressClick.current = true;
       setTimeout(() => (suppressClick.current = false), 0);
-      if (ev.type === "pointerup" && state.end !== block.end) onResize(block, columns[columnIndex], state.end);
+      if (!commit) return;
+      if (state.end !== block.end) onResize(block, columns[columnIndex], state.end);
+      else if (touch && !moved) onOpenBooking(block.booking.id);
     };
-    window.addEventListener("pointermove", onMoveEdge);
-    window.addEventListener("pointerup", finish);
-    window.addEventListener("pointercancel", finish);
+    const listeners: [EventTarget, string, EventListener, AddEventListenerOptions?][] = touch
+      ? [
+          [
+            document,
+            "touchmove",
+            ((ev: TouchEvent) => {
+              ev.preventDefault();
+              follow(ev.touches[0].clientX, ev.touches[0].clientY);
+            }) as EventListener,
+            { passive: false },
+          ],
+          [document, "touchend", (() => finish(true)) as EventListener],
+          [document, "touchcancel", (() => finish(false)) as EventListener],
+        ]
+      : [
+          [window, "pointermove", ((ev: PointerEvent) => follow(ev.clientX, ev.clientY)) as EventListener],
+          [window, "pointerup", (() => finish(true)) as EventListener],
+          [window, "pointercancel", (() => finish(false)) as EventListener],
+        ];
+    for (const [target, type, fn, options] of listeners) target.addEventListener(type, fn, options);
     cleanup.current = () => {
-      window.removeEventListener("pointermove", onMoveEdge);
-      window.removeEventListener("pointerup", finish);
-      window.removeEventListener("pointercancel", finish);
+      for (const [target, type, fn] of listeners) target.removeEventListener(type, fn);
     };
+  }
+
+  /**
+   * A tap on an empty slot, read from touch events. Safari on iPhone/iPad does not reliably turn a tap on a plain
+   * `div` inside a scrolling box into a click, and a tap that only stops a fling should not open a new visit.
+   */
+  const tap = useRef<{ x: number; y: number; at: number } | null>(null);
+  const lastScroll = useRef(0);
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const onScroll = () => (lastScroll.current = Date.now());
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [scrollerRef]);
+
+  function onSlotTouchStart(e: React.TouchEvent) {
+    const onSomething = (e.target as Element).closest("button") !== null;
+    const flinging = Date.now() - lastScroll.current < 120;
+    tap.current =
+      e.touches.length === 1 && !onSomething && !flinging
+        ? { x: e.touches[0].clientX, y: e.touches[0].clientY, at: Date.now() }
+        : null;
+  }
+
+  function onSlotTouchMove(e: React.TouchEvent) {
+    const t = tap.current;
+    if (t && Math.hypot(e.touches[0].clientX - t.x, e.touches[0].clientY - t.y) > 10) tap.current = null;
+  }
+
+  function onSlotTouchEnd(e: React.TouchEvent, column: GridColumn) {
+    const t = tap.current;
+    tap.current = null;
+    if (!t || dragRef.current || Date.now() - t.at > 700) return;
+    e.preventDefault(); // no click after it, so the slot doesn't open twice
+    const touch = e.changedTouches[0];
+    const y = touch.clientY - e.currentTarget.getBoundingClientRect().top;
+    onEmpty(column, snapMinutes(top + y / PX, STAFF_START_STEP));
   }
 
   const gridColumns = `${GUTTER}px repeat(${Math.max(columns.length, 1)}, minmax(9.5rem, 1fr))`;
 
   return (
-    <div className={`grid min-w-full ${drag || resize ? "select-none" : ""}`} style={{ gridTemplateColumns: gridColumns }}>
+    <div
+      className="grid min-w-full touch-manipulation select-none [-webkit-touch-callout:none]"
+      style={{ gridTemplateColumns: gridColumns }}
+    >
       {/* Column titles stay on top while scrolling down. */}
       <div className="sticky top-0 left-0 z-20 border-b border-neutral-200 bg-white" />
       {columns.map((c) => {
@@ -285,6 +362,9 @@ export function TimeGrid({
           data-testid={`column-${c.key}`}
           className="relative cursor-pointer border-l border-neutral-200 bg-neutral-100"
           style={{ height }}
+          onTouchStart={onSlotTouchStart}
+          onTouchMove={onSlotTouchMove}
+          onTouchEnd={(e) => onSlotTouchEnd(e, c)}
           onClick={(e) => {
             if (suppressClick.current) return; // the click that ends a drag
             const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
@@ -344,6 +424,7 @@ export function TimeGrid({
               dragging={drag?.block.key === block.key || resize?.block.key === block.key}
               onPointerDown={(e) => onBlockPointerDown(e, block, index)}
               onResizePointerDown={onResize ? (e) => onResizePointerDown(e, block, index) : undefined}
+              onResizeTouchStart={onResize ? (e) => onResizeTouchStart(e, block, index) : undefined}
               onOpen={() => {
                 if (!suppressClick.current) onOpenBooking(block.booking.id);
               }}
@@ -396,6 +477,7 @@ function BookingBlock({
   dragging,
   onPointerDown,
   onResizePointerDown,
+  onResizeTouchStart,
   onOpen,
 }: {
   block: Block;
@@ -405,11 +487,26 @@ function BookingBlock({
   dragging: boolean;
   onPointerDown: (e: React.PointerEvent) => void;
   onResizePointerDown?: (e: React.PointerEvent) => void;
+  onResizeTouchStart?: (e: TouchEvent) => void;
   onOpen: () => void;
 }) {
   const { booking } = block;
   const width = 100 / block.lanes;
   const noShow = booking.status === "no_show";
+  const edge = useRef<HTMLSpanElement | null>(null);
+  const onEdgeTouch = useRef(onResizeTouchStart);
+  useEffect(() => {
+    onEdgeTouch.current = onResizeTouchStart;
+  });
+  const hasEdge = !!onResizeTouchStart && booking.status === "confirmed";
+  useEffect(() => {
+    const el = edge.current;
+    if (!el || !hasEdge) return;
+    // React listens to touchstart passively, so its preventDefault would be ignored: listen natively.
+    const handler = (e: TouchEvent) => onEdgeTouch.current?.(e);
+    el.addEventListener("touchstart", handler, { passive: false });
+    return () => el.removeEventListener("touchstart", handler);
+  }, [hasEdge]);
   return (
     <button
       onPointerDown={onPointerDown}
@@ -442,12 +539,13 @@ function BookingBlock({
       <span className="block text-[13px] leading-tight opacity-95">{block.services.join(", ")}</span>
       {onResizePointerDown && booking.status === "confirmed" && (
         <span
+          ref={edge}
           role="presentation"
           data-testid={`resize-${block.key}`}
           title="Плъзнете, за да смените края на часа"
           onPointerDown={onResizePointerDown}
           onClick={(e) => e.stopPropagation()}
-          className="absolute inset-x-0 bottom-0 flex h-3.5 cursor-ns-resize touch-none items-end justify-center pb-0.5"
+          className="absolute inset-x-0 bottom-0 flex h-5 cursor-ns-resize touch-none items-end justify-center pb-1"
         >
           <span className="h-1 w-8 rounded-full bg-white/70" />
         </span>
