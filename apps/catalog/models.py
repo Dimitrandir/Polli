@@ -57,6 +57,17 @@ class Service(models.Model):
         default=0,
         help_text="Време, в което специалистът остава зает след края на услугата (почистване, подготовка).",
     )
+    pause_start_minutes = models.PositiveIntegerField(
+        "пауза от минута",
+        default=0,
+        help_text="След колко минути от началото започва паузата (напр. 30 при боядисване). 0 = без пауза.",
+    )
+    pause_minutes = models.PositiveIntegerField(
+        "пауза (мин.)",
+        default=0,
+        help_text="Колко минути в средата на услугата специалистът е свободен (докато боята действа) "
+        "и може да поеме друг клиент. Продължителността включва паузата.",
+    )
     resources = models.ManyToManyField(
         "staff.Resource",
         blank=True,
@@ -77,6 +88,16 @@ class Service(models.Model):
 
     def __str__(self):
         return self.display_name
+
+    def pause_for(self, duration):
+        """(offset, length) of the free gap inside a visit of `duration` minutes, or None.
+
+        The gap is kept only when some work is left after it (a shortened visit loses it).
+        """
+        start, length = self.pause_start_minutes, self.pause_minutes
+        if not (start and length) or start + length >= duration:
+            return None
+        return start, length
 
     @property
     def display_name(self):

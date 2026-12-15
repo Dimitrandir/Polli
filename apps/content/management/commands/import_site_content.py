@@ -124,6 +124,8 @@ class Command(BaseCommand):
                             "description": row["description"],
                             "price": Decimal(row["price"]),
                             "duration_minutes": row["duration_minutes"],
+                            "pause_start_minutes": row.get("pause_start_minutes", 0),
+                            "pause_minutes": row.get("pause_minutes", 0),
                             "order": s_order,
                             "is_active": True,
                             "is_online_bookable": row.get("is_online_bookable", True),

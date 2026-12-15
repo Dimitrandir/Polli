@@ -27,7 +27,7 @@ from apps.salon.rules import booking_rule
 from apps.staff.models import Resource, Specialist, SpecialistService, TimeOff
 from apps.staff.schedule import aware, working_intervals
 
-from .models import OCCUPYING_STATUSES, BookingItem
+from .models import OCCUPYING_STATUSES, BookingItem, busy_intervals
 
 MAX_ITEMS_PER_BOOKING = 6
 
@@ -53,6 +53,12 @@ class PlannedItem:
     busy_until: datetime
     price: Decimal
     duration_minutes: int
+    pause_start: datetime | None = None
+    pause_end: datetime | None = None
+
+    @property
+    def busy_intervals(self):
+        return busy_intervals(self.start, self.busy_until, self.pause_start, self.pause_end)
 
 
 @dataclass
@@ -198,7 +204,7 @@ class AvailabilityEngine:
             start_at__lt=day_end,
             busy_until__gt=day_start,
         ):
-            busy[item.specialist_id].append((item.start_at, item.busy_until))
+            busy[item.specialist_id].extend(item.busy_intervals)
 
         for sid in ids:
             data.free[sid] = _subtract(working[sid], busy[sid])
@@ -217,7 +223,7 @@ class AvailabilityEngine:
             for item in items.distinct():
                 for r in item.service.resources.all():
                     if r.id in data.resource_busy:
-                        data.resource_busy[r.id].append((item.start_at, item.busy_until))
+                        data.resource_busy[r.id].extend(item.busy_intervals)
         return data
 
     # --- days without online booking ------------------------------------------
@@ -263,9 +269,9 @@ class AvailabilityEngine:
     def _resources_free(self, data, service_id, start, end, planned):
         for rid in self.service_resources.get(service_id, []):
             intervals = list(data.resource_busy[rid])
-            intervals += [
-                (p.start, p.busy_until) for p in planned if rid in self.service_resources.get(p.service.pk, [])
-            ]
+            for p in planned:
+                if rid in self.service_resources.get(p.service.pk, []):
+                    intervals += p.busy_intervals
             if _max_concurrency(intervals, start, end) + 1 > self.resources[rid].quantity:
                 return False
         return True
@@ -275,13 +281,23 @@ class AvailabilityEngine:
         duration = duration or ss.duration_minutes
         end = start + timedelta(minutes=duration)
         busy_until = end + timedelta(minutes=ss.service.buffer_minutes)
-        if not self._specialist_free(data, ss.specialist_id, start, busy_until):
-            return None
-        for p in planned:
-            if p.specialist.pk == ss.specialist_id and p.start < end and start < p.end:
+        pause = ss.service.pause_for(duration)
+        pause_start = start + timedelta(minutes=pause[0]) if pause else None
+        pause_end = pause_start + timedelta(minutes=pause[1]) if pause else None
+        parts = busy_intervals(start, busy_until, pause_start, pause_end)
+        for a, b in parts:
+            if not self._specialist_free(data, ss.specialist_id, a, b):
                 return None
-        if not self._resources_free(data, ss.service_id, start, busy_until, planned):
-            return None
+            if not self._resources_free(data, ss.service_id, a, b, planned):
+                return None
+        # Inside one visit the services only must not overlap (the buffer of one may run into the next).
+        work = busy_intervals(start, end, pause_start, pause_end)
+        for p in planned:
+            if p.specialist.pk != ss.specialist_id:
+                continue
+            theirs = busy_intervals(p.start, p.end, p.pause_start, p.pause_end)
+            if any(pa < b and a < pb for pa, pb in theirs for a, b in work):
+                return None
         return PlannedItem(
             service=ss.service,
             specialist=ss.specialist,
@@ -290,6 +306,8 @@ class AvailabilityEngine:
             busy_until=busy_until,
             price=ss.price,
             duration_minutes=duration,
+            pause_start=pause_start,
+            pause_end=pause_end,
         )
 
     def _plan_sequential(self, data, start):

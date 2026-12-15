@@ -49,11 +49,11 @@ export function salonDateTime(day: string, minutes: number): string {
   return `${day}T${clockLabel(minutes)}:00`;
 }
 
-/** The staff calendar always shows 08:00–19:00, like the salon asked. */
-export const GRID_HOURS = { from: 8, to: 19 } as const;
+/** The staff calendar always shows 07:00–20:00, like the salon asked. */
+export const GRID_HOURS = { from: 7, to: 20 } as const;
 
 /**
- * Hours shown on the grid: always 08–19, stretched only when a visit or working hours fall outside,
+ * Hours shown on the grid: always 07–20, stretched only when a visit or working hours fall outside,
  * so nothing is ever hidden.
  */
 export function hourRange(spans: { date: string; start: string; end: string }[]): { from: number; to: number } {
@@ -81,6 +81,13 @@ export type Block = {
   item: number;
   /** The service that ends the block: dragging the bottom edge changes its end. */
   lastItem: number;
+  /**
+   * Minutes from the start of `item` to the top of the block: the part after a pause (colouring)
+   * starts later than its service. A move sends `block start - offset` as the service's new start.
+   */
+  offset: number;
+  /** False for the part before a pause: its bottom edge is the pause, not the end of the service. */
+  resizable: boolean;
   specialist: number;
   start: number;
   end: number;
@@ -102,32 +109,56 @@ export function columnBlocks(bookings: StaffBooking[], date: string, specialist:
       .sort((a, b) => a.start.localeCompare(b.start));
     let current: Block | null = null;
     for (const item of items) {
-      const start = minutesInDay(item.start, date);
-      const end = minutesInDay(item.end, date);
-      if (end <= start) continue; // not on this day
-      if (current && start <= current.end) {
-        if (end >= current.end) current.lastItem = item.id;
-        current.end = Math.max(current.end, end);
-        current.services.push(item.service_name);
-      } else {
-        current = {
-          key: `${booking.id}-${item.id}`,
-          booking,
-          item: item.id,
-          lastItem: item.id,
-          specialist,
-          start,
-          end,
-          services: [item.service_name],
-          lane: 0,
-          lanes: 1,
-        };
-        blocks.push(current);
+      const itemStart = minutesInDay(item.start, date);
+      for (const part of itemParts(item, date)) {
+        const { start, end, last } = part;
+        if (end <= start) continue; // not on this day
+        if (current && start <= current.end) {
+          if (end >= current.end) {
+            current.lastItem = item.id;
+            current.resizable = last;
+          }
+          current.end = Math.max(current.end, end);
+          if (!current.services.includes(item.service_name)) current.services.push(item.service_name);
+        } else {
+          current = {
+            key: `${booking.id}-${item.id}${part.first ? "" : "-2"}`,
+            booking,
+            item: item.id,
+            lastItem: item.id,
+            offset: start - itemStart,
+            resizable: last,
+            specialist,
+            start,
+            end,
+            services: [item.service_name],
+            lane: 0,
+            lanes: 1,
+          };
+          blocks.push(current);
+        }
       }
     }
   }
   assignLanes(blocks);
   return blocks;
+}
+
+/** A service as the specialist is busy with it: whole, or the parts before and after its pause. */
+function itemParts(item: StaffBooking["items"][number], date: string) {
+  const start = minutesInDay(item.start, date);
+  const end = minutesInDay(item.end, date);
+  if (item.pause_start && item.pause_end) {
+    const pauseStart = minutesInDay(item.pause_start, date);
+    const pauseEnd = minutesInDay(item.pause_end, date);
+    if (start < pauseStart && pauseStart < pauseEnd && pauseEnd < end) {
+      return [
+        { start, end: pauseStart, first: true, last: false },
+        { start: pauseEnd, end, first: false, last: true },
+      ];
+    }
+  }
+  return [{ start, end, first: true, last: true }];
 }
 
 export function buildBlocks(schedule: DaySchedule): Map<number, Block[]> {

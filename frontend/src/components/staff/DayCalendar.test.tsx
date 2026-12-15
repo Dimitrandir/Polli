@@ -255,8 +255,8 @@ describe("DayCalendar", () => {
     await screen.findByText("Димка Тошева");
     const column = screen.getAllByTestId(/^column-/)[0];
 
-    // The grid always starts at 08:00, so 300 minutes down is 13:00.
-    const point = { clientX: 100, clientY: 300 * 1.4 + 5 };
+    // The grid always starts at 07:00, so 360 minutes down is 13:00.
+    const point = { clientX: 100, clientY: 360 * 1.4 + 5 };
     fireEvent.touchStart(column, { touches: [point], changedTouches: [point] });
     const end = fireEvent.touchEnd(column, { touches: [], changedTouches: [point] });
 
@@ -283,13 +283,13 @@ describe("DayCalendar", () => {
     render(<DayCalendar initialDate={DAY} />);
     const edge = await screen.findByTestId("resize-5-8");
 
-    fireEvent.pointerDown(edge, { pointerType: "touch", clientX: 100, clientY: 180 * 1.4 });
-    const start = fireEvent.touchStart(edge, { touches: [{ clientX: 100, clientY: 180 * 1.4 }] });
+    fireEvent.pointerDown(edge, { pointerType: "touch", clientX: 100, clientY: 240 * 1.4 });
+    const start = fireEvent.touchStart(edge, { touches: [{ clientX: 100, clientY: 240 * 1.4 }] });
     expect(start).toBe(false); // Safari is told not to scroll or select text
-    const move = fireEvent.touchMove(document, { touches: [{ clientX: 100, clientY: 270 * 1.4 }] });
+    const move = fireEvent.touchMove(document, { touches: [{ clientX: 100, clientY: 330 * 1.4 }] });
     expect(move).toBe(false);
     expect(screen.getByTestId("resize-preview")).toHaveTextContent("10:00 - 12:30");
-    fireEvent.touchEnd(document, { touches: [], changedTouches: [{ clientX: 100, clientY: 270 * 1.4 }] });
+    fireEvent.touchEnd(document, { touches: [], changedTouches: [{ clientX: 100, clientY: 330 * 1.4 }] });
 
     await vi.waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
@@ -316,11 +316,11 @@ describe("DayCalendar", () => {
     render(<DayCalendar initialDate={DAY} />);
     const edge = await screen.findByTestId("resize-5-8");
 
-    // The grid starts at 08:00, so 270 minutes down is 12:30.
-    fireEvent.pointerDown(edge, { pointerType: "pen", clientX: 100, clientY: 180 * 1.4 });
-    fireEvent.pointerMove(window, { pointerType: "pen", clientX: 100, clientY: 270 * 1.4 });
+    // The grid starts at 07:00, so 330 minutes down is 12:30.
+    fireEvent.pointerDown(edge, { pointerType: "pen", clientX: 100, clientY: 240 * 1.4 });
+    fireEvent.pointerMove(window, { pointerType: "pen", clientX: 100, clientY: 330 * 1.4 });
     expect(screen.getByTestId("resize-preview")).toHaveTextContent("10:00 - 12:30");
-    fireEvent.pointerUp(window, { pointerType: "pen", clientX: 100, clientY: 270 * 1.4 });
+    fireEvent.pointerUp(window, { pointerType: "pen", clientX: 100, clientY: 330 * 1.4 });
 
     await vi.waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(

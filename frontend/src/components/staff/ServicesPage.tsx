@@ -165,6 +165,7 @@ export function ServicesPage() {
                           <span className="block">{s.display_name}</span>
                           <span className="block text-xs text-neutral-500">
                             {formatDuration(s.duration_minutes)}
+                            {s.pause_minutes > 0 && ` · пауза ${s.pause_minutes} мин`}
                             {!s.is_active && " · изключена"}
                             {s.is_active && !s.is_online_bookable && " · само от салона"}
                           </span>
@@ -219,6 +220,8 @@ function ServiceSheet({
       price: "",
       duration_minutes: 60,
       buffer_minutes: 0,
+      pause_start_minutes: 0,
+      pause_minutes: 0,
       order: 0,
       is_active: true,
       is_online_bookable: true,
@@ -314,6 +317,32 @@ function ServiceSheet({
               />
             </Field>
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Пауза след (мин)">
+              <input
+                type="number"
+                min={0}
+                step={5}
+                value={form.pause_start_minutes}
+                onChange={(e) => set("pause_start_minutes", Number(e.target.value))}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Пауза (мин)">
+              <input
+                type="number"
+                min={0}
+                step={5}
+                value={form.pause_minutes}
+                onChange={(e) => set("pause_minutes", Number(e.target.value))}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+          <p className="-mt-2 text-xs text-neutral-500">
+            Пример за боядисване: 90 минути, пауза след 30 мин, пауза 30 мин. Специалистът е зает 30 мин, после е
+            свободен 30 мин (може да запише друг клиент) и после пак е зает 30 мин. 0 = без пауза.
+          </p>
           <Field label="Описание">
             <textarea
               rows={3}

@@ -306,7 +306,7 @@ export function DayCalendar({
   function openNew(column?: GridColumn, minutes?: number) {
     const target = column ?? columns.find((c) => c.date === now.date) ?? columns[0];
     if (!target) return;
-    // Another day: the start of the specialist's working time, not the top of the grid (08:00).
+    // Another day: the start of the specialist's working time, not the top of the grid (07:00).
     const firstWork = target.working.length ? minutesInDay(target.working[0].start, target.date) : top;
     const fallback = target.date === now.date ? nextStart(now.minutes) : nextStart(firstWork);
     setDraft({
@@ -327,7 +327,7 @@ export function DayCalendar({
     try {
       await staffApi.moveBooking(block.booking.id, {
         item: block.item,
-        start: salonDateTime(column.date, minutes),
+        start: salonDateTime(column.date, minutes - block.offset),
         specialist: column.specialist,
       });
       setError(null);
