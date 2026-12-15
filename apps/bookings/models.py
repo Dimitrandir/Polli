@@ -103,6 +103,16 @@ class Booking(models.Model):
             self.save(update_fields=["start_at", "end_at", "updated_at"])
 
 
+def busy_intervals(start, busy_until, pause_start=None, pause_end=None):
+    if pause_start and pause_end and start < pause_start < pause_end < busy_until:
+        return [(start, pause_start), (pause_end, busy_until)]
+    return [(start, busy_until)]
+
+
+def overlaps(intervals, start, end):
+    return any(a < end and start < b for a, b in intervals)
+
+
 class BookingItem(models.Model):
     """One service inside a booking, done by one specialist at a specific time."""
 
@@ -115,6 +125,9 @@ class BookingItem(models.Model):
     end_at = models.DateTimeField("край")
     # The specialist stays busy until this time (end + preparation buffer).
     busy_until = models.DateTimeField("зает до")
+    # A free gap inside the service (the colour is working): the specialist may take someone else.
+    pause_start = models.DateTimeField("пауза от", null=True, blank=True)
+    pause_end = models.DateTimeField("пауза до", null=True, blank=True)
     # Snapshots, so later price list changes do not alter past bookings.
     price = models.DecimalField("цена (EUR)", max_digits=8, decimal_places=2)
     duration_minutes = models.PositiveIntegerField("продължителност (мин.)")
@@ -136,6 +149,19 @@ class BookingItem(models.Model):
     def __str__(self):
         return f"{self.service} – {self.specialist} ({self.start_at:%H:%M})"
 
+    @property
+    def busy_intervals(self):
+        """When the specialist is really busy: the whole item, or the two parts around its pause."""
+        return busy_intervals(self.start_at, self.busy_until, self.pause_start, self.pause_end)
+
+    def shift(self, delta):
+        self.start_at += delta
+        self.end_at += delta
+        self.busy_until += delta
+        if self.pause_start:
+            self.pause_start += delta
+            self.pause_end += delta
+
     def clean(self):
         """Admin-side guard against double-booking a specialist."""
         super().clean()
@@ -144,7 +170,8 @@ class BookingItem(models.Model):
         if self.end_at <= self.start_at:
             raise ValidationError({"end_at": "Краят трябва да е след началото."})
         busy_until = self.busy_until or self.end_at
-        clash = (
+        mine = busy_intervals(self.start_at, busy_until, self.pause_start, self.pause_end)
+        candidates = (
             BookingItem.objects.filter(
                 specialist_id=self.specialist_id,
                 booking__status__in=OCCUPYING_STATUSES,
@@ -154,7 +181,10 @@ class BookingItem(models.Model):
             .exclude(pk=self.pk)
             .exclude(booking_id=self.booking_id)
             .select_related("booking__client")
-            .first()
+        )
+        clash = next(
+            (c for c in candidates if any(overlaps(c.busy_intervals, a, b) for a, b in mine)),
+            None,
         )
         if clash:
             raise ValidationError(

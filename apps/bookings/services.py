@@ -94,6 +94,8 @@ def create_booking(
                 start_at=item.start,
                 end_at=item.end,
                 busy_until=item.busy_until,
+                pause_start=item.pause_start,
+                pause_end=item.pause_end,
                 price=item.price,
                 duration_minutes=item.duration_minutes,
             )

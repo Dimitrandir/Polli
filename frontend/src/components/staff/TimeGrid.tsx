@@ -423,8 +423,8 @@ export function TimeGrid({
               height={(block.end - block.start) * PX}
               dragging={drag?.block.key === block.key || resize?.block.key === block.key}
               onPointerDown={(e) => onBlockPointerDown(e, block, index)}
-              onResizePointerDown={onResize ? (e) => onResizePointerDown(e, block, index) : undefined}
-              onResizeTouchStart={onResize ? (e) => onResizeTouchStart(e, block, index) : undefined}
+              onResizePointerDown={onResize && block.resizable ? (e) => onResizePointerDown(e, block, index) : undefined}
+              onResizeTouchStart={onResize && block.resizable ? (e) => onResizeTouchStart(e, block, index) : undefined}
               onOpen={() => {
                 if (!suppressClick.current) onOpenBooking(block.booking.id);
               }}

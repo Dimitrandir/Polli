@@ -44,6 +44,9 @@ export type StaffItem = {
   specialist: number;
   start: string;
   end: string;
+  /** A free gap inside the service (the colour is working): the calendar draws two parts. */
+  pause_start?: string | null;
+  pause_end?: string | null;
   price: string;
 };
 
@@ -140,6 +143,9 @@ export type CatalogService = {
   price: string;
   duration_minutes: number;
   buffer_minutes: number;
+  /** Minutes from the start when the specialist becomes free (0 = no pause), and for how long. */
+  pause_start_minutes: number;
+  pause_minutes: number;
   order: number;
   is_active: boolean;
   is_online_bookable: boolean;

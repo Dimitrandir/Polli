@@ -82,13 +82,13 @@ describe("calendar", () => {
     expect(specialistColor("", 1)).toBe("#1565c0");
   });
 
-  it("always shows 08–19 and stretches only for what falls outside", () => {
-    expect(visibleHours(schedule([]))).toEqual({ from: 8, to: 19 });
-    expect(visibleHours(schedule([], false))).toEqual({ from: 8, to: 19 });
-    const late = booking(1, [item(1, 1, `${DAY}T18:30:00+03:00`, `${DAY}T19:10:00+03:00`)]);
-    expect(visibleHours(schedule([late]))).toEqual({ from: 8, to: 20 });
-    const early = booking(2, [item(2, 1, `${DAY}T07:30:00+03:00`, `${DAY}T08:15:00+03:00`)]);
-    expect(visibleHours(schedule([early]))).toEqual({ from: 7, to: 19 });
+  it("always shows 07–20 and stretches only for what falls outside", () => {
+    expect(visibleHours(schedule([]))).toEqual({ from: 7, to: 20 });
+    expect(visibleHours(schedule([], false))).toEqual({ from: 7, to: 20 });
+    const late = booking(1, [item(1, 1, `${DAY}T19:30:00+03:00`, `${DAY}T20:10:00+03:00`)]);
+    expect(visibleHours(schedule([late]))).toEqual({ from: 7, to: 21 });
+    const early = booking(2, [item(2, 1, `${DAY}T06:30:00+03:00`, `${DAY}T07:15:00+03:00`)]);
+    expect(visibleHours(schedule([early]))).toEqual({ from: 6, to: 20 });
   });
 
   it("merges back-to-back services of one visit into one block per specialist", () => {
@@ -102,6 +102,25 @@ describe("calendar", () => {
     expect(poli).toHaveLength(1);
     expect(poli[0]).toMatchObject({ start: 600, end: 750, services: ["Подстригване", "Боядисване"] });
     expect(columns.get(2)![0]).toMatchObject({ start: 600, end: 690, services: ["Маникюр"] });
+  });
+
+  it("draws a colouring with a pause as two parts and fits another visit in between", () => {
+    const colour = booking(1, [
+      {
+        ...item(1, 1, `${DAY}T10:00:00+03:00`, `${DAY}T11:30:00+03:00`, "Боядисване"),
+        pause_start: `${DAY}T10:30:00+03:00`,
+        pause_end: `${DAY}T11:00:00+03:00`,
+      },
+      item(2, 1, `${DAY}T11:30:00+03:00`, `${DAY}T12:00:00+03:00`, "Подстригване"),
+    ]);
+    const cut = booking(2, [item(3, 1, `${DAY}T10:30:00+03:00`, `${DAY}T11:00:00+03:00`)]);
+    const blocks = buildBlocks(schedule([colour, cut])).get(1)!;
+    expect(blocks.map((b) => [b.booking.id, b.start, b.end, b.offset, b.resizable, b.lanes])).toEqual([
+      [1, 600, 630, 0, false, 1],
+      [2, 630, 660, 0, true, 1],
+      [1, 660, 720, 60, true, 1],
+    ]);
+    expect(blocks[2]).toMatchObject({ item: 1, lastItem: 2, services: ["Боядисване", "Подстригване"] });
   });
 
   it("puts overlapping blocks side by side", () => {

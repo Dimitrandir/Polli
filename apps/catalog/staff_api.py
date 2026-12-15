@@ -27,6 +27,8 @@ def service_payload(service):
         "price": f"{service.price:.2f}",
         "duration_minutes": service.duration_minutes,
         "buffer_minutes": service.buffer_minutes,
+        "pause_start_minutes": service.pause_start_minutes,
+        "pause_minutes": service.pause_minutes,
         "order": service.order,
         "is_active": service.is_active,
         "is_online_bookable": service.is_online_bookable,
@@ -92,6 +94,8 @@ class ServiceInputSerializer(serializers.Serializer):
     price = serializers.DecimalField(max_digits=8, decimal_places=2, min_value=0)
     duration_minutes = serializers.IntegerField(min_value=5, max_value=12 * 60)
     buffer_minutes = serializers.IntegerField(min_value=0, max_value=4 * 60, required=False, default=0)
+    pause_start_minutes = serializers.IntegerField(min_value=0, max_value=12 * 60, required=False)
+    pause_minutes = serializers.IntegerField(min_value=0, max_value=4 * 60, required=False)
     order = serializers.IntegerField(min_value=0, required=False, default=0)
     is_active = serializers.BooleanField(required=False, default=True)
     is_online_bookable = serializers.BooleanField(required=False, default=True)
@@ -107,6 +111,11 @@ def _save(service, v):
     offers = v.pop("specialists", None)
     for field, value in v.items():
         setattr(service, field, value.strip() if isinstance(value, str) else value)
+    start, length = service.pause_start_minutes, service.pause_minutes
+    if bool(start) != bool(length):
+        raise serializers.ValidationError({"detail": "Въведете и след колко минути започва паузата, и колко трае."})
+    if start and start + length >= service.duration_minutes:
+        raise serializers.ValidationError({"detail": "Паузата трябва да свършва преди края на услугата."})
     service.save()
     if offers is None:
         return

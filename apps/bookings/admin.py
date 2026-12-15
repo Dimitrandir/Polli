@@ -47,6 +47,9 @@ class BookingItemForm(forms.ModelForm):
         data["price"] = offer.price if price is None else price
         self.instance.end_at = start + timedelta(minutes=duration)
         self.instance.busy_until = self.instance.end_at + timedelta(minutes=service.buffer_minutes)
+        pause = service.pause_for(duration)
+        self.instance.pause_start = start + timedelta(minutes=pause[0]) if pause else None
+        self.instance.pause_end = self.instance.pause_start + timedelta(minutes=pause[1]) if pause else None
         return data
 
 
