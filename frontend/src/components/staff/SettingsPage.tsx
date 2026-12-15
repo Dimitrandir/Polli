@@ -8,6 +8,7 @@ import { staffApi, type Hours, type SalonSettings } from "@/lib/staff-api";
 
 import { HoursEditor } from "./HoursEditor";
 import { OnlineBlocksSection } from "./OnlineBlocks";
+import { SettingsSection } from "./SettingsSection";
 import { Field, inputClass } from "./Sheet";
 import { StaffPage, useStaffUser } from "./StaffNav";
 
@@ -86,17 +87,15 @@ export function SettingsPage() {
           <div className="m-4 h-40 animate-pulse rounded-xl bg-neutral-100" />
         )
       ) : (
-        <div className="mx-auto w-full max-w-lg space-y-6 px-4 py-4 pb-24">
+        <div className="mx-auto w-full max-w-lg space-y-4 px-4 py-2 pb-24">
           {/* Saved on every tap; every specialist uses it for their own days. */}
           <OnlineBlocksSection />
-          <div className="h-px bg-neutral-200" />
           {readOnly && (
             <p className="rounded-lg bg-neutral-50 px-3 py-2 text-sm text-neutral-600">
               Само администратор може да променя настройките по-долу.
             </p>
           )}
-          <section className="space-y-3">
-            <h2 className="text-base font-bold">Онлайн записване</h2>
+          <SettingsSection title="Онлайн записване">
             <Field label="Колко дни напред могат да се записват клиентите">
               <input
                 type="number"
@@ -143,10 +142,9 @@ export function SettingsPage() {
             <p className="text-xs text-neutral-500">
               Салонът може да записва без тези ограничения от календара.
             </p>
-          </section>
+          </SettingsSection>
 
-          <section className="space-y-3">
-            <h2 className="text-base font-bold">Телефони на клиентите</h2>
+          <SettingsSection title="Телефони на клиентите">
             <label className="flex items-start gap-3 text-sm">
               <input
                 type="checkbox"
@@ -163,15 +161,14 @@ export function SettingsPage() {
                 </span>
               </span>
             </label>
-          </section>
+          </SettingsSection>
 
-          <section className="space-y-3">
-            <h2 className="text-base font-bold">Работно време на салона</h2>
+          <SettingsSection title="Работно време на салона">
             <p className="text-sm text-neutral-600">
               Показва се на сайта. Часовете на всеки служител се задават от „Служители“.
             </p>
             <HoursEditor value={hours} onChange={setHours} disabled={readOnly} defaultDay={{ start: "10:00", end: "19:00" }} />
-          </section>
+          </SettingsSection>
 
           {notice && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{notice}</p>}
           {error && (

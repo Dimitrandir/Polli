@@ -9,6 +9,7 @@ import { staffApi, type OnlineBlock, type OnlineBlocks } from "@/lib/staff-api";
 
 import { DateField } from "./DateField";
 import { monthGrid, monthKey, MONTHS, shiftMonth, WEEKDAYS } from "./MonthPicker";
+import { SettingsSection } from "./SettingsSection";
 import { Field, inputClass, Sheet } from "./Sheet";
 
 const errorText = (e: unknown) => (e instanceof ApiError ? e.message : "Нещо се обърка. Опитайте отново.");
@@ -124,8 +125,7 @@ export function OnlineBlocksSection() {
     b.specialist === null ? data.can_block_salon : !!data.specialists.find((s) => s.id === b.specialist)?.can_manage;
 
   return (
-    <section className="space-y-3" aria-label="Дни без онлайн записване">
-      <h2 className="text-base font-bold">Дни без онлайн записване</h2>
+    <SettingsSection title="Дни без онлайн записване">
       <p className="text-sm text-neutral-600">
         В тези дни клиентите не могат да си запишат час онлайн (сайт и AI асистент). Виждат текста от настройките с
         бутон за обаждане. Вие записвате от календара както винаги, а вече записаните часове остават.
@@ -306,7 +306,7 @@ export function OnlineBlocksSection() {
           </ul>
         )}
       </div>
-    </section>
+    </SettingsSection>
   );
 }
 
