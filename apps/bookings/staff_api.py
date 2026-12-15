@@ -665,9 +665,7 @@ def _conflict(specialist, start, busy_until, booking_id):
         )
     if TimeOff.objects.filter(specialist=specialist, start__lt=busy_until, end__gt=start).exists():
         return f"{specialist.name} отсъства по това време."
-    day = timezone.localtime(start).date()
-    if not any(a <= start and busy_until <= b for a, b in working_intervals([specialist.pk], day)[specialist.pk]):
-        return f"{specialist.name} не работи по това време. Работното време се сменя от „Служители“."
+    # Outside working hours is allowed for the team: only online booking keeps to them.
     return None
 
 

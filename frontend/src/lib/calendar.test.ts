@@ -82,11 +82,13 @@ describe("calendar", () => {
     expect(specialistColor("", 1)).toBe("#1565c0");
   });
 
-  it("shows the hours from the first start to the last end", () => {
-    expect(visibleHours(schedule([]))).toEqual({ from: 9, to: 18 });
-    expect(visibleHours(schedule([], false))).toEqual({ from: 9, to: 19 });
+  it("always shows 08–19 and stretches only for what falls outside", () => {
+    expect(visibleHours(schedule([]))).toEqual({ from: 8, to: 19 });
+    expect(visibleHours(schedule([], false))).toEqual({ from: 8, to: 19 });
     const late = booking(1, [item(1, 1, `${DAY}T18:30:00+03:00`, `${DAY}T19:10:00+03:00`)]);
-    expect(visibleHours(schedule([late]))).toEqual({ from: 9, to: 20 });
+    expect(visibleHours(schedule([late]))).toEqual({ from: 8, to: 20 });
+    const early = booking(2, [item(2, 1, `${DAY}T07:30:00+03:00`, `${DAY}T08:15:00+03:00`)]);
+    expect(visibleHours(schedule([early]))).toEqual({ from: 7, to: 19 });
   });
 
   it("merges back-to-back services of one visit into one block per specialist", () => {

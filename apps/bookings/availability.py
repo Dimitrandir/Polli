@@ -3,6 +3,7 @@
 Free start times are computed per specialist, not as fixed slots:
   * each specialist has working intervals for a date (weekly hours or a date override),
     minus time off and minus existing bookings (including the preparation buffer);
+    the team (for_staff) may also book outside working hours, clients online may not;
   * a request is a list of services, each optionally tied to a specialist;
   * in sequential mode the services follow each other, in parallel mode they all start
     together and must be done by different specialists
@@ -178,7 +179,11 @@ class AvailabilityEngine:
         ids = self.specialist_ids
         data = _Day()
 
-        working = working_intervals(ids, day, self.tz)
+        if self.for_staff:
+            # The team may book outside working hours too (the grey part of the calendar).
+            working = {sid: [(day_start, day_end)] for sid in ids}
+        else:
+            working = working_intervals(ids, day, self.tz)
         blocks = self._day_blocks(day)
         for sid in ids:
             if blocks.is_blocked(sid):
