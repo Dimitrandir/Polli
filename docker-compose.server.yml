@@ -77,6 +77,38 @@ services:
     depends_on:
       - frontend
 
+  # --- Only with --profile qa: Adminer for testers to look at the database (read-only user "qa"). ---
+  # Start:  docker compose -f docker-compose.server.yml --profile qa up -d
+  # Link:   docker compose -f docker-compose.server.yml logs qa-tunnel
+  # Stop:   docker compose -f docker-compose.server.yml stop adminer qa-tunnel
+  # Step by step (in Bulgarian): docs/qa-database.md
+  adminer:
+    image: adminer:latest
+    profiles: ["qa"]
+    # IPv4 address instead of the image's default [::] (fails where Docker has no IPv6).
+    command: ["php", "-S", "0.0.0.0:8080", "-t", "/var/www/html"]
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+      ADMINER_ALLOWED_USER: qa
+    volumes:
+      - ./deploy/adminer/login-servers.php:/var/www/html/plugins-enabled/login-servers.php:ro
+      - ./deploy/adminer/qa-only.php:/var/www/html/plugins-enabled/qa-only.php:ro
+    ports:
+      - "127.0.0.1:8081:8080"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # A second quick tunnel with its own random link, only for Adminer; the site's tunnel is untouched.
+  qa-tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["qa"]
+    command: tunnel --no-autoupdate --url http://adminer:8080
+    restart: unless-stopped
+    depends_on:
+      - adminer
+
 volumes:
   pgdata:
   media:
