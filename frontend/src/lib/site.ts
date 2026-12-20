@@ -167,3 +167,12 @@ export function articleFeed(
     }));
   return [...own, ...outside].sort((a, b) => b.date.localeCompare(a.date));
 }
+
+/** Google Maps for the salon: the name with the address finds the salon's own place, not only the street. */
+export function mapsHref(salon: { name?: string; address: string }): string {
+  const query = [salon.name, salon.address].filter(Boolean).join(", ");
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+/** Sent by the "Запази час" links when the booking page is already open, so the wizard starts again. */
+export const NEW_BOOKING_EVENT = "sis:new-booking";

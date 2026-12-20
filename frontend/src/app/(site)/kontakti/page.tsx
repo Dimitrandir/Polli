@@ -5,7 +5,7 @@ import { BookingCta } from "@/components/site/BookingCta";
 import { PageHeader } from "@/components/site/PageHeader";
 import { Unavailable } from "@/components/site/Unavailable";
 import { content } from "@/lib/content";
-import { openingHoursRows } from "@/lib/site";
+import { mapsHref, openingHoursRows } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Контакти",
@@ -32,7 +32,7 @@ export default async function ContactsPage() {
             <p className="flex gap-4">
               <MapPin className="mt-1 size-5 shrink-0 text-accent" aria-hidden />
               <a
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(salon.address)}`}
+                href={mapsHref(salon)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-ink hover:text-accent"

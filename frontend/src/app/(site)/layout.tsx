@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { AccountLink } from "@/components/account/AccountLink";
 import { AssistantWidget } from "@/components/assistant/AssistantWidget";
+import { BookingLink } from "@/components/site/BookingLink";
 import { LogoInline } from "@/components/site/Logo";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteNav } from "@/components/site/SiteNav";
@@ -20,12 +21,11 @@ export default function SiteLayout({ children }: Readonly<{ children: React.Reac
           <div className="flex items-center gap-1">
             <ThemeToggle />
             <AccountLink />
-            <Link
-              href="/rezervacia"
+            <BookingLink
               className="rounded-full bg-ink px-4 py-2 text-[13px] font-semibold whitespace-nowrap text-bg transition sm:px-5 sm:py-2.5 sm:text-sm hover:bg-accent hover:text-accent-ink"
             >
               Запази час
-            </Link>
+            </BookingLink>
           </div>
         </div>
         <SiteNav className="mx-auto flex max-w-7xl justify-between overflow-x-auto px-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-start sm:gap-1 md:hidden" />
