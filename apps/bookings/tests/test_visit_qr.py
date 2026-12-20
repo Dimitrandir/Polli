@@ -38,6 +38,9 @@ class VisitQrTests(SalonTestCase):
         data = self.qr()
         self.assertTrue(data["url"].startswith("https://sisesthetics.com/chas/"))
         self.assertIn("<svg", data["svg"])
+        # Scales with its box instead of being cropped (a fixed width/height cut the code off).
+        self.assertIn("viewBox", data["svg"])
+        self.assertNotIn('width="', data["svg"])
         self.assertIn("expires_at", data)
 
     def test_only_staff_get_the_code(self):
@@ -116,3 +119,11 @@ class VisitQrTests(SalonTestCase):
     def test_token_is_safe_in_a_url_path(self):
         token = self.token()
         self.assertRegex(token, r"^[A-Za-z0-9_\-.~]+$")
+
+    def test_code_opens_the_address_the_tablet_uses(self):
+        self.api.force_authenticate(self.staff)
+        url = reverse("api:staff-booking-qr", args=[self.booking.pk])
+        data = self.api.get(url, {"origin": "https://abc.trycloudflare.com"}).json()
+        self.assertTrue(data["url"].startswith("https://abc.trycloudflare.com/chas/"))
+        data = self.api.get(url, {"origin": "javascript:alert(1)"}).json()
+        self.assertTrue(data["url"].startswith("https://sisesthetics.com/chas/"))

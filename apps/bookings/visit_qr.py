@@ -10,6 +10,7 @@ to their own account — so it is shown only on the salon's screen and expires s
 """
 
 from datetime import UTC, timedelta
+from urllib.parse import urlsplit
 
 import segno
 from django.conf import settings
@@ -52,16 +53,30 @@ def booking_for_token(token):
     )
 
 
-def visit_url(token):
-    return f"{settings.FRONTEND_URL}/chas/{token}"
+def site_origin(origin=None):
+    """The address the client's phone should open.
+
+    The tablet sends the address it has the site open on, so the code works behind a tunnel whose
+    address changes; anything that isn't a plain http(s) origin falls back to FRONTEND_URL.
+    """
+    parts = urlsplit(origin or "")
+    if parts.scheme in ("http", "https") and parts.netloc and not (parts.path.strip("/") or parts.query):
+        return f"{parts.scheme}://{parts.netloc}"
+    return settings.FRONTEND_URL
 
 
-def qr_payload(booking, now=None):
+def visit_url(token, origin=None):
+    return f"{site_origin(origin)}/chas/{token}"
+
+
+def qr_payload(booking, now=None, origin=None):
     """What the tablet shows: the link, the code as SVG and until when it works."""
     now = now or timezone.now()
     token = make_token(booking)
-    url = visit_url(token)
-    svg = segno.make(url, error="m").svg_inline(scale=8, border=2, dark="#111111", light="#ffffff")
+    url = visit_url(token, origin)
+    # Only a viewBox (no fixed size), so the code scales to its box without being cut off; the
+    # standard 4-module white border lets phone cameras find it.
+    svg = segno.make(url, error="m").svg_inline(omitsize=True, border=4, dark="#000000", light="#ffffff")
     return {"url": url, "svg": svg, "expires_at": timezone.localtime(now + MAX_AGE).isoformat()}
 
 

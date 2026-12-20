@@ -899,4 +899,4 @@ class StaffBookingQrView(APIView):
         booking = get_object_or_404(Booking, pk=pk)
         if booking.status == BookingStatus.CANCELLED:
             return _error("Часът е отказан.")
-        return Response(visit_qr.qr_payload(booking))
+        return Response(visit_qr.qr_payload(booking, origin=request.query_params.get("origin")))

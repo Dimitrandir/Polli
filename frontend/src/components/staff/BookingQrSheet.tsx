@@ -16,7 +16,8 @@ export function BookingQrSheet({ booking, onClose }: { booking: StaffBooking; on
 
   useEffect(() => {
     staffApi
-      .bookingQr(booking.id)
+      // The address the tablet has the site open on, so the phone reaches the same site.
+      .bookingQr(booking.id, window.location.origin)
       .then(setQr)
       .catch((e: unknown) => setError(e instanceof ApiError ? e.message : "Не успях да направя кода."));
   }, [booking.id]);

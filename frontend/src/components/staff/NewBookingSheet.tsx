@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { clockLabel, salonDateTime, STAFF_START_STEP } from "@/lib/calendar";
 import { formatDuration, formatLongDate, formatPrice } from "@/lib/format";
-import { staffApi, type StaffSpecialist, type NewClient, type StaffClient, type StaffService, type StaffBooking } from "@/lib/staff-api";
+import { staffApi, type StaffSpecialist, type NewClient, type StaffClient, type StaffService } from "@/lib/staff-api";
 
 import { Field, inputClass, Sheet } from "./Sheet";
 import { TimeField } from "./TimeField";
@@ -40,8 +40,7 @@ export function NewBookingSheet({
   specialists: StaffSpecialist[];
   services: StaffService[];
   onClose: () => void;
-  /** The new visit when one was booked (not for a blocked time), so the calendar can show its QR code. */
-  onCreated: (booking?: StaffBooking) => void;
+  onCreated: () => void;
 }) {
   const [specialist, setSpecialist] = useState(draft.specialist);
   const [time, setTime] = useState(clockLabel(draft.minutes));
@@ -157,7 +156,7 @@ export function NewBookingSheet({
     }
     setSaving(true);
     try {
-      const booking = await staffApi.createBooking({
+      await staffApi.createBooking({
         ...(client ? { client: client.id } : { new_client: newClient! }),
         specialist,
         services: selected.map((s) => s.id),
@@ -165,7 +164,7 @@ export function NewBookingSheet({
         ...(customDuration !== null && { duration_minutes: customDuration }),
         internal_note: note,
       });
-      onCreated(booking);
+      onCreated();
       onClose();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Нещо се обърка. Опитайте отново.");
