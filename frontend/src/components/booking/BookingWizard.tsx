@@ -7,6 +7,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { accountApi } from "@/lib/account-api";
 import { api, ApiError, type Category } from "@/lib/api";
 import { initialState, nextStep, previousStep, reducer, type Step } from "@/lib/booking-state";
+import { NEW_BOOKING_EVENT } from "@/lib/site";
 
 import { Skeleton } from "../ui/Skeleton";
 import { DetailsStep } from "./DetailsStep";
@@ -20,12 +21,15 @@ export function BookingWizard({
   initialCategories,
   preselect,
   salonPhone,
+  mapsUrl,
 }: {
   initialCategories?: Category[];
   /** Id of a service to start with, e.g. from "Запази час" on the services page. */
   preselect?: number;
   /** For the call button when the salon does not take online bookings from this client. */
   salonPhone?: string;
+  /** Google Maps link for "Виж на картата" after booking. */
+  mapsUrl?: string;
 }) {
   const [state, dispatch] = useReducer(reducer, undefined, () => initialState());
   const [categories, setCategories] = useState<Category[] | null>(initialCategories ?? null);
@@ -66,6 +70,16 @@ export function BookingWizard({
       .find((s) => s.id === preselect && s.is_online_bookable && s.specialists.length > 0);
     if (service) dispatch({ type: "toggleService", service });
   }, [categories, preselect]);
+
+  // "Запази час" in the header while this page is open: start a new booking.
+  useEffect(() => {
+    const restart = () => {
+      dispatch({ type: "reset" });
+      setNotice(null);
+    };
+    window.addEventListener(NEW_BOOKING_EVENT, restart);
+    return () => window.removeEventListener(NEW_BOOKING_EVENT, restart);
+  }, []);
 
   const go = useCallback((step: Step) => {
     dispatch({ type: "goTo", step });
@@ -143,7 +157,7 @@ export function BookingWizard({
                 />
               )}
               {state.step === "done" && state.booking && (
-                <DoneStep booking={state.booking} onAgain={() => dispatch({ type: "reset" })} />
+                <DoneStep booking={state.booking} mapsUrl={mapsUrl} onAgain={() => dispatch({ type: "reset" })} />
               )}
             </motion.div>
           </AnimatePresence>

@@ -1,7 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { NEW_BOOKING_EVENT } from "@/lib/site";
 import { categories } from "@/test/fixtures";
 
 import { BookingWizard } from "./BookingWizard";
@@ -72,7 +73,7 @@ describe("BookingWizard", () => {
       throw new Error(`unexpected ${url}`);
     });
 
-    render(<BookingWizard initialCategories={categories} />);
+    render(<BookingWizard initialCategories={categories} mapsUrl="https://maps.example/salon" />);
 
     // The specialist comes first, then their services with their own prices.
     expect(screen.queryByRole("button", { name: /Боядисване на корени/ })).not.toBeInTheDocument();
@@ -101,6 +102,14 @@ describe("BookingWizard", () => {
       consent: true,
     });
     expect(within(screen.getByText("Потвърдена").closest("div")!.parentElement!).getByText(/Поли/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Виж на картата/ })).toHaveAttribute("href", "https://maps.example/salon");
+
+    // "Запази час" in the header on this same page starts a new booking.
+    act(() => {
+      window.dispatchEvent(new Event(NEW_BOOKING_EVENT));
+    });
+    expect(await screen.findByRole("radio", { name: /Поли/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Очакваме ви!")).not.toBeInTheDocument());
   });
 
   it("returns to the calendar when someone else took the time", async () => {

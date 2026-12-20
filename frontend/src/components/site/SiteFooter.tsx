@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { content } from "@/lib/content";
-import { openingHoursRows } from "@/lib/site";
+import { mapsHref, openingHoursRows } from "@/lib/site";
 
 import { Logo } from "./Logo";
 import { NAV, PRODUCTS_LINK } from "./SiteNav";
@@ -15,7 +15,11 @@ export async function SiteFooter() {
           <Logo className="h-auto w-24 text-ink" title={salon?.name ?? "SIS Esthetics Hair"} />
           {salon && (
             <address className="mt-4 space-y-1 not-italic">
-              <p>{salon.address}</p>
+              <p>
+                <a href={mapsHref(salon)} target="_blank" rel="noopener noreferrer" className="hover:text-ink">
+                  {salon.address}
+                </a>
+              </p>
               <p>
                 <a href={`tel:${salon.phone.replace(/\s/g, "")}`} className="hover:text-ink">
                   {salon.phone}

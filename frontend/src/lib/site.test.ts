@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   articleFeed,
   formatArticleDate,
+  mapsHref,
   mediaPath,
   openingHoursRows,
   openNowLabel,
@@ -119,5 +120,13 @@ describe("openNowLabel", () => {
 
   it("says nothing without hours", () => {
     expect(openNowLabel([])).toBeNull();
+  });
+});
+
+describe("mapsHref", () => {
+  it("searches for the salon by name and address", () => {
+    expect(mapsHref({ name: "SIS Esthetics Hair", address: "ул. Тулча 37" })).toBe(
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("SIS Esthetics Hair, ул. Тулча 37")}`,
+    );
   });
 });

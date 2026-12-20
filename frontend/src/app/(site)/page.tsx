@@ -6,7 +6,7 @@ import { content } from "@/lib/content";
 import { PhotoMarquee } from "@/components/site/PhotoMarquee";
 import { ServiceTiles } from "@/components/site/ServiceTiles";
 import { LOOKS, POLI_PORTRAIT, SERVICE_TILES, STRIP_PHOTOS } from "@/lib/photos";
-import { openNowLabel } from "@/lib/site";
+import { mapsHref, openNowLabel } from "@/lib/site";
 
 
 function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
@@ -68,7 +68,7 @@ export default async function Home() {
                 )}
                 <li>
                   <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(salon.address)}`}
+                    href={mapsHref(salon)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 hover:text-ink"

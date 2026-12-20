@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarPlus, Check, Link2 } from "lucide-react";
+import { CalendarPlus, Check, Link2, MapPin } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 
@@ -24,7 +24,15 @@ export function downloadIcs(booking: Booking) {
   URL.revokeObjectURL(link.href);
 }
 
-export function DoneStep({ booking, onAgain }: { booking: Booking; onAgain: () => void }) {
+export function DoneStep({
+  booking,
+  mapsUrl,
+  onAgain,
+}: {
+  booking: Booking;
+  mapsUrl?: string;
+  onAgain: () => void;
+}) {
   return (
     <section className="mx-auto max-w-2xl">
       <div className="mb-10 flex flex-col items-center text-center">
@@ -61,6 +69,16 @@ export function DoneStep({ booking, onAgain }: { booking: Booking; onAgain: () =
         >
           <Link2 className="size-4" /> Управление на резервацията
         </Link>
+        {mapsUrl && (
+          <a
+            href={mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-ink ring-1 ring-line transition hover:bg-surface"
+          >
+            <MapPin className="size-4" /> Виж на картата
+          </a>
+        )}
         <Button variant="ghost" onClick={onAgain}>
           Нова резервация
         </Button>
