@@ -45,10 +45,11 @@ Get-Content deploy\qa-readonly.sql | docker compose -f docker-compose.server.yml
 ## 3. Пуснете Adminer и неговия тунел
 
 ```powershell
-docker compose -f docker-compose.server.yml --profile qa up -d
+docker compose -f docker-compose.server.yml --profile qa up -d adminer qa-tunnel
 ```
 `--profile qa` включва и двете услуги, които иначе спят: `adminer` и `qa-tunnel`. `up -d` ги
-пуска във фонов режим. Другите контейнери остават както са.
+пуска във фонов режим. Имената накрая казват да се пуснат само те, така сайтът и неговият тунел
+не се пресъздават, дори да сте изтеглили нови образи с `pull`.
 
 ## 4. Вземете линка
 
@@ -58,7 +59,7 @@ docker compose -f docker-compose.server.yml logs qa-tunnel
 Търсете ред с `https://….trycloudflare.com`. Това е линкът за тестера. Той е **различен** от
 линка на сайта (`logs tunnel`) и се сменя при всеки рестарт на `qa-tunnel` или на компютъра.
 
-На самия компютър Adminer се отваря и на http://localhost:8081
+На самия компютър Adminer се отваря и на http://localhost:18081 (друг порт: `ADMINER_PORT=...` в `.env`)
 
 ## 5. Какво да пратите на тестера
 
