@@ -295,6 +295,11 @@ export const staffApi = {
   createBooking: (payload: NewStaffBooking) => request<StaffBooking>("/staff/bookings", json("POST", payload)),
   updateBooking: (id: number, changes: { status?: BookingStatus; internal_note?: string }) =>
     request<StaffBooking>(`/staff/bookings/${id}`, json("PATCH", changes)),
+  /** A QR code the client scans to add the visit to their phone calendar or their profile. */
+  bookingQr: (id: number, origin: string) =>
+    request<{ url: string; svg: string; expires_at: string }>(
+      `/staff/bookings/${id}/qr?origin=${encodeURIComponent(origin)}`,
+    ),
   cancelBooking: (id: number, reason = "") =>
     request<StaffBooking>(`/staff/bookings/${id}/cancel`, json("POST", { reason })),
   /** Drag and drop: `item` is the grabbed service, `start` its new salon time without an offset. */

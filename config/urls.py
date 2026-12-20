@@ -31,6 +31,10 @@ api_urlpatterns = [
     path("bookings/", bookings_api.BookingCreateView.as_view(), name="booking-create"),
     path("bookings/<uuid:token>/", bookings_api.BookingByTokenView.as_view(), name="booking-detail"),
     path("bookings/<uuid:token>/cancel/", bookings_api.BookingCancelView.as_view(), name="booking-cancel"),
+    # The QR code a client scans from the salon's tablet.
+    path("visit/<str:token>/", bookings_api.VisitView.as_view(), name="visit"),
+    path("visit/<str:token>/ics/", bookings_api.VisitIcsView.as_view(), name="visit-ics"),
+    path("visit/<str:token>/link/", bookings_api.VisitLinkView.as_view(), name="visit-link"),
     # Client accounts.
     path("auth/session/", accounts_api.SessionView.as_view(), name="auth-session"),
     path("auth/email/", accounts_api.EmailCodeRequestView.as_view(), name="auth-email"),
@@ -89,6 +93,7 @@ api_urlpatterns = [
     path("staff/bookings/<int:pk>/cancel/", team_api.StaffBookingCancelView.as_view(), name="staff-booking-cancel"),
     path("staff/bookings/<int:pk>/move/", team_api.StaffBookingMoveView.as_view(), name="staff-booking-move"),
     path("staff/bookings/<int:pk>/resize/", team_api.StaffBookingResizeView.as_view(), name="staff-booking-resize"),
+    path("staff/bookings/<int:pk>/qr/", team_api.StaffBookingQrView.as_view(), name="staff-booking-qr"),
     path("staff/time-off/", team_api.StaffTimeOffCreateView.as_view(), name="staff-time-off-create"),
     path("staff/time-off/<int:pk>/", team_api.StaffTimeOffDetailView.as_view(), name="staff-time-off-detail"),
     # Managing the salon from the team's side.

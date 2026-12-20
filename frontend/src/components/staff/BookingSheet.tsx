@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, CalendarClock, Check, Globe, History, IdCard, Mail, Phone, RotateCcw, UserX } from "lucide-react";
+import { Ban, CalendarClock, Check, Globe, History, IdCard, Mail, Phone, QrCode, RotateCcw, UserX } from "lucide-react";
 import { useState } from "react";
 
 import { ApiError } from "@/lib/api";
@@ -8,6 +8,7 @@ import { clockLabel, salonClock, salonDateTime, STAFF_START_STEP } from "@/lib/c
 import { formatLongDate, formatPrice, formatShortDate, formatTime } from "@/lib/format";
 import { staffApi, type StaffSpecialist, type StaffBooking } from "@/lib/staff-api";
 
+import { BookingQrSheet } from "./BookingQrSheet";
 import { ClientSheet } from "./ClientSheet";
 import { Field, inputClass, Sheet } from "./Sheet";
 import { DateField } from "./DateField";
@@ -38,6 +39,7 @@ export function BookingSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showClient, setShowClient] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const names = new Map(specialists.map((s) => [s.id, s.name]));
   const phone = booking.client.phone;
   const first = booking.items[0];
@@ -95,6 +97,10 @@ export function BookingSheet({
       });
       onMoved?.(moveDate);
     });
+  }
+
+  if (showQr) {
+    return <BookingQrSheet booking={booking} onClose={() => setShowQr(false)} />;
   }
 
   if (showClient) {
@@ -250,6 +256,14 @@ export function BookingSheet({
           >
             <IdCard size={16} /> Карта на клиента
           </button>
+          {booking.status !== "cancelled" && (
+            <button
+              onClick={() => setShowQr(true)}
+              className="inline-flex items-center gap-2 rounded-full border border-neutral-300 px-4 py-2 text-sm text-neutral-700"
+            >
+              <QrCode size={16} /> QR код за клиента
+            </button>
+          )}
           {booking.client.email && (
             <a
               href={`mailto:${booking.client.email}`}

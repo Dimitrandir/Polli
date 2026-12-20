@@ -29,7 +29,7 @@ from apps.staff.models import Specialist, SpecialistService, TimeOff
 from apps.staff.roles import can_manage_specialist, can_see_client_phones, is_salon_admin
 from apps.staff.schedule import aware, working_intervals
 
-from . import emails
+from . import emails, visit_qr
 from .availability import BookingError, ItemRequest
 from .history import history, record, when
 from .models import (
@@ -888,3 +888,15 @@ class StaffMonthView(APIView):
                 },
             }
         )
+
+
+class StaffBookingQrView(APIView):
+    """A QR code the client scans from the tablet: add the visit to their calendar or to their profile."""
+
+    permission_classes = [IsSalonStaff]
+
+    def get(self, request, pk):
+        booking = get_object_or_404(Booking, pk=pk)
+        if booking.status == BookingStatus.CANCELLED:
+            return _error("Часът е отказан.")
+        return Response(visit_qr.qr_payload(booking, origin=request.query_params.get("origin")))
