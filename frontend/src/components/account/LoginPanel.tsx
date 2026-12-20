@@ -37,7 +37,9 @@ export function LoginPanel({ next }: { next?: string }) {
   }, [router, next]);
 
   function done(session: AccountSession) {
-    router.replace(session.user?.has_profile ? safeNext(next) : "/profil");
+    // A visit from the salon's QR code gets attached first; the profile is filled in after it.
+    const toVisit = safeNext(next).startsWith("/chas/");
+    router.replace(session.user?.has_profile || toVisit ? safeNext(next) : "/profil");
     router.refresh();
   }
 

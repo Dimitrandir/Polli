@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import generics, permissions, serializers, status
@@ -12,6 +13,7 @@ from apps.clients.services import link_by_email
 from apps.salon.models import SalonInfo
 from apps.staff.models import Specialist
 
+from . import visit_qr
 from .availability import AvailabilityEngine, BookingError, ItemRequest
 from .history import record
 from .models import Booking, CancelledBy
@@ -241,3 +243,72 @@ class MyBookingMoveSeenView(APIView):
             booking.save(update_fields=["move_seen_at", "updated_at"])
             record(booking, "Видя преместването в профила си", who=booking.client.full_name or "клиентът")
         return Response(BookingWithTokenSerializer(booking).data)
+
+
+# --- the QR code from the salon's tablet ----------------------------------------
+
+
+class VisitSerializer(serializers.ModelSerializer):
+    """One visit as the person who scanned its QR code sees it: no personal data of the client."""
+
+    start = serializers.DateTimeField(source="start_at")
+    end = serializers.DateTimeField(source="end_at")
+    items = BookingItemSerializer(many=True)
+    total_price = serializers.DecimalField(max_digits=10, decimal_places=2)
+
+    class Meta:
+        model = Booking
+        fields = ["id", "status", "start", "end", "items", "total_price", "created_at"]
+
+
+def _visit_or_404(token):
+    booking = visit_qr.booking_for_token(token)
+    if booking is None:
+        raise Http404("Кодът е изтекъл или не е валиден.")
+    return booking
+
+
+def _visit_payload(request, booking):
+    data = VisitSerializer(booking).data
+    data["link"] = visit_qr.link_state(booking, request.user)
+    salon = SalonInfo.load()
+    data["salon"] = {
+        "name": salon.name if salon else "SIS Esthetics Hair",
+        "address": salon.address if salon else "",
+        "phone": salon.phone if salon else "",
+    }
+    return data
+
+
+class VisitView(APIView):
+    """The visit behind a QR code (the token is the authorisation)."""
+
+    def get(self, request, token):
+        return Response(_visit_payload(request, _visit_or_404(token)))
+
+
+class VisitIcsView(APIView):
+    """The visit as a calendar file: the phone opens it in its calendar app."""
+
+    authentication_classes = []
+
+    def get(self, request, token):
+        booking = _visit_or_404(token)
+        response = HttpResponse(visit_qr.booking_ics(booking), content_type="text/calendar; charset=utf-8")
+        response["Content-Disposition"] = 'inline; filename="sis-esthetics.ics"'
+        return response
+
+
+class VisitLinkView(APIView):
+    """The logged-in client attaches the visit to their profile."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, token):
+        booking = _visit_or_404(token)
+        try:
+            visit_qr.link_visit(booking, request.user)
+        except visit_qr.VisitLinkError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        booking.refresh_from_db()
+        return Response(_visit_payload(request, booking))

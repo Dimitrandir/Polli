@@ -35,6 +35,7 @@ import { addDays, startOfWeek, todayKey, weekdayParts } from "@/lib/format";
 import {
   staffApi,
   type DaySchedule,
+  type StaffBooking,
   type StaffClient,
   type StaffService,
   type StaffSpecialist,
@@ -42,6 +43,7 @@ import {
   type WeekSchedule,
 } from "@/lib/staff-api";
 
+import { BookingQrSheet } from "./BookingQrSheet";
 import { BookingSheet } from "./BookingSheet";
 import { MonthPicker } from "./MonthPicker";
 import { NewBookingSheet, type NewBookingDraft } from "./NewBookingSheet";
@@ -117,6 +119,8 @@ export function DayCalendar({
   const [loading, setLoading] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [draft, setDraft] = useState<NewBookingDraft | null>(null);
+  // The visit just booked on the tablet: its QR code for the client.
+  const [qrFor, setQrFor] = useState<StaffBooking | null>(null);
   const [openTimeOff, setOpenTimeOff] = useState<{
     timeOff: TimeOff;
     column: GridColumn;
@@ -661,12 +665,14 @@ export function DayCalendar({
           specialists={specialists}
           services={services}
           onClose={() => setDraft(null)}
-          onCreated={() => {
+          onCreated={(booking) => {
             setPending(null);
+            if (booking) setQrFor(booking);
             void load();
           }}
         />
       )}
+      {qrFor && <BookingQrSheet booking={qrFor} onClose={() => setQrFor(null)} />}
       {onlineOpen && (
         <OnlineDaySheet
           date={date}

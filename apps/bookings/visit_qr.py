@@ -1,0 +1,149 @@
+"""A QR code for a visit the salon booked on the tablet.
+
+The client scans it with their phone and gets a page for that one visit: they can add it to their
+phone's calendar (no account needed) or attach it to their profile on the site by logging in, so the
+salon doesn't have to type their email.
+
+The code carries a signed, short-lived token for one booking. Anyone holding it can see the visit's
+time and services (never the client's name, phone or notes) and, while it is valid, attach the visit
+to their own account — so it is shown only on the salon's screen and expires soon.
+"""
+
+from datetime import UTC, timedelta
+
+import segno
+from django.conf import settings
+from django.core import signing
+from django.utils import timezone
+
+from apps.clients.models import Client
+from apps.salon.models import SalonInfo
+
+from .models import Booking, BookingStatus
+
+SALT = "bookings.visit-qr"
+MAX_AGE = timedelta(hours=3)
+
+
+class VisitLinkError(Exception):
+    """The visit can't be attached to this account; the message is shown to the client."""
+
+
+def _signer():
+    # "~" instead of the usual ":" keeps the token clean in a URL path (":" gets escaped twice on the way).
+    return signing.TimestampSigner(salt=SALT, sep="~")
+
+
+def make_token(booking):
+    return _signer().sign_object({"b": booking.pk}, compress=True)
+
+
+def booking_for_token(token):
+    """The booking a token names, or None when it is forged, expired or the booking is gone."""
+    try:
+        data = _signer().unsign_object(token, max_age=MAX_AGE)
+    except signing.BadSignature:  # also SignatureExpired
+        return None
+    return (
+        Booking.objects.select_related("client")
+        .prefetch_related("items__service", "items__specialist")
+        .filter(pk=data.get("b"))
+        .first()
+    )
+
+
+def visit_url(token):
+    return f"{settings.FRONTEND_URL}/chas/{token}"
+
+
+def qr_payload(booking, now=None):
+    """What the tablet shows: the link, the code as SVG and until when it works."""
+    now = now or timezone.now()
+    token = make_token(booking)
+    url = visit_url(token)
+    svg = segno.make(url, error="m").svg_inline(scale=8, border=2, dark="#111111", light="#ffffff")
+    return {"url": url, "svg": svg, "expires_at": timezone.localtime(now + MAX_AGE).isoformat()}
+
+
+def link_state(booking, user):
+    """How the visit relates to the logged-in client: "mine", "other" (someone else's account) or "free"."""
+    if user is not None and user.is_authenticated and booking.client.user_id == user.pk:
+        return "mine"
+    if booking.client.user_id:
+        return "other"
+    return "free"
+
+
+def link_visit(booking, user):
+    """Attach the visit to the client account of `user`.
+
+    - The salon's client record has no account yet and the user has no record: the record becomes
+      theirs (with all past visits), and gets the account's email if it had none, so reminders reach them.
+    - The user already has a record: only this visit moves to it.
+    - The record already belongs to another account: refused.
+    """
+    if user is None or not user.is_authenticated:
+        raise VisitLinkError("Влезте в профила си, за да свържете часа.")
+    if user.is_staff:
+        raise VisitLinkError("Това е акаунт на салона. Клиентът трябва да влезе със своя имейл.")
+    if booking.status == BookingStatus.CANCELLED:
+        raise VisitLinkError("Този час е отказан.")
+    record = booking.client
+    if record.user_id == user.pk:
+        return record
+    if record.user_id:
+        raise VisitLinkError("Този час вече е свързан с друг профил.")
+
+    own = Client.objects.filter(user=user).first()
+    if own is None:
+        record.user = user
+        fields = ["user"]
+        if not record.email and user.email:
+            record.email = user.email.strip().lower()
+            fields.append("email")
+        record.save(update_fields=fields)
+        return record
+    booking.client = own
+    booking.save(update_fields=["client", "updated_at"])
+    return own
+
+
+def _ics_escape(text):
+    return text.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def booking_ics(booking):
+    """A calendar file with the visit, for the phone's calendar app."""
+    salon = SalonInfo.load()
+    name = salon.name if salon else "SIS Esthetics Hair"
+    items = list(booking.items.all())
+    services = ", ".join(item.service.display_name for item in items)
+    details = "\n".join(f"{item.service.display_name} – {item.specialist.name}" for item in items)
+    if salon and salon.phone:
+        details += f"\nТелефон на салона: {salon.phone}"
+
+    def stamp(dt):
+        return dt.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//SIS Esthetics//Booking//BG",
+        "METHOD:PUBLISH",
+        "BEGIN:VEVENT",
+        f"UID:booking-{booking.pk}@sisesthetics.com",
+        f"DTSTAMP:{stamp(timezone.now())}",
+        f"DTSTART:{stamp(booking.start_at)}",
+        f"DTEND:{stamp(booking.end_at)}",
+        f"SUMMARY:{_ics_escape(f'{name}: {services}')}",
+        f"DESCRIPTION:{_ics_escape(details)}",
+        f"LOCATION:{_ics_escape(salon.address if salon and salon.address else name)}",
+        "BEGIN:VALARM",
+        "ACTION:DISPLAY",
+        "DESCRIPTION:Час в салона",
+        "TRIGGER:-PT2H",
+        "END:VALARM",
+        "END:VEVENT",
+        "END:VCALENDAR",
+    ]
+    return "\r\n".join(lines) + "\r\n"
