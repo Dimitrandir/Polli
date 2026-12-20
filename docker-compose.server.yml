@@ -78,7 +78,7 @@ services:
       - frontend
 
   # --- Only with --profile qa: Adminer for testers to look at the database (read-only user "qa"). ---
-  # Start:  docker compose -f docker-compose.server.yml --profile qa up -d
+  # Start:  docker compose -f docker-compose.server.yml --profile qa up -d adminer qa-tunnel
   # Link:   docker compose -f docker-compose.server.yml logs qa-tunnel
   # Stop:   docker compose -f docker-compose.server.yml stop adminer qa-tunnel
   # Step by step (in Bulgarian): docs/qa-database.md
@@ -94,7 +94,8 @@ services:
       - ./deploy/adminer/login-servers.php:/var/www/html/plugins-enabled/login-servers.php:ro
       - ./deploy/adminer/qa-only.php:/var/www/html/plugins-enabled/qa-only.php:ro
     ports:
-      - "127.0.0.1:8081:8080"
+      # Only on this computer. Change ADMINER_PORT in .env if the port is taken.
+      - "127.0.0.1:${ADMINER_PORT:-18081}:8080"
     restart: unless-stopped
     depends_on:
       db:
