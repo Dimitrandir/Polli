@@ -1,0 +1,138 @@
+# The live site on a rented Linux server (VPS) with its own public IP address.
+# Only Caddy is reachable from the internet (ports 80 and 443). Docker publishes ports past ufw,
+# so never add a port here without 127.0.0.1 in front of it.
+# Separate from docker-compose.server.yml (the test site): its own project name, containers and volumes.
+# Settings come from .env (copy .env.vps.example). It sets COMPOSE_FILE, so plain `docker compose` uses this file.
+# Step by step (in Bulgarian): docs/vps-server.md
+name: polli-vps
+
+x-logging: &logging
+  # Without a limit the logs slowly fill the disk.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-backend: &backend
+  # IMAGE_TAG in .env pins a version (e.g. sha-1a2b3c4) to go back; empty = latest from main.
+  image: ghcr.io/dimitrandir/polli-backend:${IMAGE_TAG:-latest}
+  env_file: .env
+  environment:
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    POSTGRES_DB: ${POSTGRES_DB:-sis}
+    POSTGRES_USER: ${POSTGRES_USER:-sis}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    DJANGO_DEBUG: "false"
+    DJANGO_SERVE_MEDIA: "true"
+    DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,backend"
+    DJANGO_CSRF_TRUSTED_ORIGINS: "https://${SITE_DOMAIN:?Set SITE_DOMAIN in .env}"
+    FRONTEND_URL: "https://${SITE_DOMAIN}"
+  volumes:
+    - media:/data/media
+  # `app` also gives the way out to the internet: email, Google login, push, the AI assistant.
+  networks: [app, data]
+  restart: unless-stopped
+  logging: *logging
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  # The only door to the internet: HTTPS with a free certificate, then on to the website.
+  caddy:
+    image: caddy:2
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+      # The placeholder never matches a real visitor and asks for no certificate.
+      REDIRECT_DOMAIN: ${REDIRECT_DOMAIN:-http://redirect.invalid}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificates. Losing them means asking for new ones, which is limited per week.
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      - frontend
+
+  # The website. Sees Caddy and the backend, but not the database.
+  frontend:
+    image: ghcr.io/dimitrandir/polli-frontend:${IMAGE_TAG:-latest}
+    networks: [edge, app]
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      - backend
+
+  # API and admin. The admin opens only through SSH: ssh -L 8000:127.0.0.1:8000 <user>@<server>
+  backend:
+    <<: *backend
+    command: sh -c "python manage.py migrate --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 120"
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  # Reminder emails every 10 minutes (instead of cron).
+  reminders:
+    <<: *backend
+    command: sh -c "sleep 60; while true; do python manage.py send_booking_reminders; sleep 600; done"
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-sis}
+      POSTGRES_USER: ${POSTGRES_USER:-sis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    logging: *logging
+
+  # Every night: the database and the uploaded photos into ./backups. Copy that folder off the server too.
+  backup:
+    image: postgres:16
+    entrypoint: ["bash", "/backup.sh"]
+    command: ["loop"]
+    init: true
+    environment:
+      TZ: Europe/Sofia
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-sis}
+      PGUSER: ${POSTGRES_USER:-sis}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      OWNER_UID: ${BACKUP_UID:-1000}
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+      - media:/media:ro
+    networks: [data]
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  edge:
+  app:
+  # No way in or out of the internet for the database.
+  data:
+    internal: true
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:
+  caddy_config:

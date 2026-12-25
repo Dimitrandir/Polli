@@ -8,3 +8,4 @@ media
 staticfiles
 frontend
 .ruff_cache
+backups
