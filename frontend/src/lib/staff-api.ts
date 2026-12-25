@@ -113,7 +113,8 @@ export type TeamMember = {
   is_active: boolean;
   is_online_bookable: boolean;
   working_hours: Hours[];
-  login: { username: string; is_admin: boolean; is_active: boolean } | null;
+  /** `locked`: the system's main account, whose login only it can change. */
+  login: { username: string; is_admin: boolean; is_active: boolean; locked?: boolean } | null;
   is_me: boolean;
   can_edit: boolean;
 };

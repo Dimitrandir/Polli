@@ -31,6 +31,7 @@ from apps.staff.schedule import aware, working_intervals
 
 from . import emails, visit_qr
 from .availability import BookingError, ItemRequest
+from .conflicts import find_clash, same_visit_clash
 from .history import history, record, when
 from .models import (
     OCCUPYING_STATUSES,
@@ -614,6 +615,9 @@ class StaffBookingDetailView(APIView):
             return _error("Резервацията е отказана.")
         changes = []
         if "status" in v and v["status"] != booking.status:
+            upcoming = timezone.localtime(booking.start_at).date() > timezone.localdate()
+            if upcoming and v["status"] != BookingStatus.CONFIRMED:
+                return _error("Часът още не е минал. Може да го отбележите в деня на посещението.")
             changes.append(STATUS_CHANGE[v["status"]])
         if "internal_note" in v and v["internal_note"] != booking.internal_note:
             changes.append("Промени вътрешната бележка")
@@ -660,19 +664,7 @@ class StaffMoveSerializer(serializers.Serializer):
 def _conflict(specialist, start, busy_until, booking_id, pause=(None, None)):
     """Why `specialist` cannot take [start, busy_until) (less a pause inside it), or None."""
     mine = busy_intervals(start, busy_until, *pause)
-    candidates = (
-        BookingItem.objects.filter(
-            specialist=specialist,
-            booking__status__in=OCCUPYING_STATUSES,
-            start_at__lt=busy_until,
-            busy_until__gt=start,
-        )
-        .exclude(booking_id=booking_id)
-        .select_related("booking__client")
-        .order_by("start_at")
-    )
-    # Someone booked in the pause of a colouring does not clash with it.
-    clash = next((c for c in candidates if any(overlaps(c.busy_intervals, a, b) for a, b in mine)), None)
+    clash = find_clash(specialist.pk, mine, exclude_booking=booking_id)
     if clash:
         return (
             f"{specialist.name} има час с {clash.booking.client.full_name} "
@@ -716,6 +708,10 @@ class StaffBookingMoveView(APIView):
                         return _error(f"{target.name} не извършва услугата „{item.service.display_name}“.")
                     item.specialist = target
                 item.shift(delta)
+            # Services done at the same time by two people cannot end up with one of them.
+            if target != source and (both := same_visit_clash(items)):
+                names = " и ".join(f"„{i.service.display_name}“" for i in both)
+                return _error(f"{both[0].specialist.name} не може да прави {names} по едно и също време.")
             # Every service of the visit moves by the same amount, so they keep their order (and their pauses).
             for item in items:
                 pause = (item.pause_start, item.pause_end)
@@ -771,17 +767,13 @@ class StaffBookingResizeView(APIView):
             if item.pause_end is None or end <= item.pause_end:
                 pause = (None, None)
             Specialist.objects.select_for_update().filter(pk=item.specialist_id).first()
-            for other in items:
-                same = other.specialist_id == item.specialist_id
-                if other.pk != item.pk and same and item.start_at <= other.start_at < busy_until:
-                    return _error(
-                        f"Следващата услуга от този час започва в {timezone.localtime(other.start_at):%H:%M}."
-                    )
+            item.end_at, item.busy_until = end, busy_until
+            item.pause_start, item.pause_end = pause
+            if both := same_visit_clash(items):
+                return _error(f"Следващата услуга от този час започва в {timezone.localtime(both[1].start_at):%H:%M}.")
             problem = _conflict(item.specialist, item.start_at, busy_until, booking.pk, pause)
             if problem:
                 return _error(problem)
-            item.end_at, item.busy_until = end, busy_until
-            item.pause_start, item.pause_end = pause
             item.duration_minutes = int((end - item.start_at).total_seconds() // 60)
             item.save(update_fields=["end_at", "busy_until", "pause_start", "pause_end", "duration_minutes"])
             booking.refresh_time_range()
@@ -804,14 +796,14 @@ class StaffTimeOffSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Можете да блокирате време само в своя график.")
         if data["end"] <= data["start"]:
             raise serializers.ValidationError("Краят трябва да е след началото.")
-        candidates = BookingItem.objects.filter(
-            specialist=data["specialist"],
-            booking__status=BookingStatus.CONFIRMED,
-            start_at__lt=data["end"],
-            end_at__gt=data["start"],
-        ).select_related("booking__client")
-        work = lambda i: busy_intervals(i.start_at, i.end_at, i.pause_start, i.pause_end)  # noqa: E731
-        clash = next((i for i in candidates if overlaps(work(i), data["start"], data["end"])), None)
+        # Wait for a booking being made at this moment (and make the next one wait), then check.
+        Specialist.objects.select_for_update().get(pk=data["specialist"].pk)
+        clash = find_clash(
+            data["specialist"].pk,
+            [(data["start"], data["end"])],
+            statuses=[BookingStatus.CONFIRMED],
+            with_buffer=False,
+        )
         if clash:
             raise serializers.ValidationError(
                 f"В този интервал има час с {clash.booking.client.full_name} "
@@ -827,8 +819,9 @@ class StaffTimeOffCreateView(APIView):
 
     def post(self, request):
         data = StaffTimeOffSerializer(data=request.data, context={"request": request})
-        data.is_valid(raise_exception=True)
-        data.save()
+        with transaction.atomic():
+            data.is_valid(raise_exception=True)
+            data.save()
         return Response(data.data, status=status.HTTP_201_CREATED)
 
 

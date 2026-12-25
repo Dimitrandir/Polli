@@ -275,7 +275,7 @@ class StaffBookingTests(StaffApiTestCase):
         self.assertEqual(response.status_code, 400)
 
     def test_mark_completed_and_edit_note(self):
-        booking = self.book(self.poli, self.colour, at(self.day, 10))
+        booking = self.book(self.poli, self.colour, at(self.day, 10) - timedelta(days=28))
         self.login()
         url = reverse("api:staff-booking-detail", args=[booking.pk])
         response = self.api.patch(url, {"status": "completed", "internal_note": "Платено"}, format="json")

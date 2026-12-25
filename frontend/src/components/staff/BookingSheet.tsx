@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { ApiError } from "@/lib/api";
 import { clockLabel, salonClock, salonDateTime, STAFF_START_STEP } from "@/lib/calendar";
-import { formatLongDate, formatPrice, formatShortDate, formatTime } from "@/lib/format";
+import { formatLongDate, formatPrice, formatShortDate, formatTime, todayKey } from "@/lib/format";
 import { staffApi, type StaffSpecialist, type StaffBooking } from "@/lib/staff-api";
 
 import { BookingQrSheet } from "./BookingQrSheet";
@@ -70,6 +70,8 @@ export function BookingSheet({
   }
 
   const active = booking.status === "confirmed";
+  // A visit on a later day cannot be done or missed yet.
+  const notYet = todayKey(new Date(booking.start)) > todayKey();
   const editable = booking.can_edit !== false;
   // A client's own online booking may be moved by anyone on the team (as with dragging).
   const movable = active && !!first && (editable || booking.source === "online");
@@ -153,14 +155,14 @@ export function BookingSheet({
                     icon={<Check size={18} />}
                     label="Изпълнена"
                     tone="success"
-                    disabled={busy}
+                    disabled={busy || notYet}
                     onClick={() => run(() => staffApi.updateBooking(booking.id, { status: "completed" }))}
                   />
                   <ActionButton
                     icon={<UserX size={18} />}
                     label="Неявяване"
                     tone="warning"
-                    disabled={busy}
+                    disabled={busy || notYet}
                     onClick={() => run(() => staffApi.updateBooking(booking.id, { status: "no_show" }))}
                   />
                   <ActionButton

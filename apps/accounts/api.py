@@ -100,7 +100,10 @@ class EmailCodeRequestView(APIView):
         data.is_valid(raise_exception=True)
         if any_code_allowed():
             return Response({"detail": "Тестов режим: въведете който и да е 6-цифрен код."})
-        send_login_code(data.validated_data["email"])
+        try:
+            send_login_code(data.validated_data["email"])
+        except AuthError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         return Response({"detail": "Изпратихме ви код за вход. Проверете пощата си (и папка „Спам“)."})
 
 

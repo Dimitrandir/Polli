@@ -19,8 +19,8 @@ GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO qa;
 -- Tables added later by migrations become readable too.
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO qa;
 
--- Hidden: these let someone log in as another person (sessions, login codes, push keys).
-REVOKE ALL ON django_session, accounts_logincode, push_pushsubscription FROM qa;
+-- Hidden: these let someone log in as another person (sessions, login codes, push keys) or hold visitors' addresses.
+REVOKE ALL ON django_session, accounts_logincode, push_pushsubscription, cache_table FROM qa;
 -- Staff accounts are visible, their password hashes are not.
 REVOKE ALL ON auth_user FROM qa;
 GRANT SELECT (id, username, first_name, last_name, email, is_staff, is_active, is_superuser,

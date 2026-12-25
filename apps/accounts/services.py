@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import logging
 import secrets
 from datetime import timedelta
 
@@ -14,6 +15,8 @@ from django.utils import timezone
 from apps.clients.services import link_by_email
 
 from .models import LoginCode
+
+logger = logging.getLogger(__name__)
 
 # A new code is not sent to the same address more often than this.
 RESEND_SECONDS = 60
@@ -49,8 +52,18 @@ def send_login_code(email, now=None):
     if LoginCode.objects.filter(email=email, created_at__gte=now - timedelta(seconds=RESEND_SECONDS)).exists():
         return
     code = f"{secrets.randbelow(10**6):06d}"
-    LoginCode.objects.create(email=email, code_hash=_hash(email, code))
+    login_code = LoginCode.objects.create(email=email, code_hash=_hash(email, code))
     minutes = settings.LOGIN_CODE_TTL_MINUTES
+    try:
+        _email_code(email, code, minutes)
+    except Exception:
+        logger.exception("Could not send a login code")
+        # A code that never left must not make the client wait before the next try.
+        login_code.delete()
+        raise AuthError("Не успяхме да изпратим кода. Опитайте отново след малко.") from None
+
+
+def _email_code(email, code, minutes):
     send_mail(
         subject=f"Код за вход: {code}",
         message=(

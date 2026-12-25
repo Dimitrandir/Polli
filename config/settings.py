@@ -135,7 +135,25 @@ SERVE_MEDIA = env_bool("DJANGO_SERVE_MEDIA", DEBUG)
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# The API limits (below) are counted in the database, so all gunicorn workers share one count.
+# The table comes with a migration (apps/accounts).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "cache_table",
+        "OPTIONS": {"MAX_ENTRIES": 10000},
+    }
+}
+
+# Cookies only over https. On by itself when the site's address is https; DJANGO_SECURE_COOKIES decides otherwise.
+SECURE_COOKIES = env_bool("DJANGO_SECURE_COOKIES", os.environ.get("FRONTEND_URL", "").startswith("https://"))
+SESSION_COOKIE_SECURE = SECURE_COOKIES
+CSRF_COOKIE_SECURE = SECURE_COOKIES
+
 REST_FRAMEWORK = {
+    # Whose limit a request counts against: the last address in X-Forwarded-For, the one our own entry
+    # point (Cloudflare or Caddy) wrote. Everything before it comes from the visitor and may be made up.
+    "NUM_PROXIES": int(os.environ.get("TRUSTED_PROXIES", 1)),
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication",
     ],

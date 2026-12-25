@@ -398,45 +398,51 @@ function RightsTab({ member, busy, run }: { member: TeamMember; busy: boolean; r
         label="Администратор"
         hint="Управлява всички служители, услугите и настройките."
         checked={Boolean(member.login?.is_admin)}
-        disabled={busy || member.is_me || !member.login}
+        disabled={busy || member.is_me || !member.login || member.login.locked}
         onChange={(v) => void save({ is_admin: v })}
       />
 
-      <div className="space-y-3 rounded-xl border border-neutral-200 p-3">
-        <p className="text-sm font-semibold text-neutral-900">
-          {member.login ? "Вход в системата" : "Още няма вход – създайте го"}
+      {member.login?.locked ? (
+        <p className="rounded-xl border border-neutral-200 p-3 text-sm text-neutral-600">
+          Това е главният акаунт на системата. Само той може да променя входа си.
         </p>
-        <Field label="Потребителско име">
-          <input
-            value={username}
-            autoCapitalize="none"
-            onChange={(e) => setUsername(e.target.value)}
-            className={inputClass}
-          />
-        </Field>
-        <Field label={member.login ? "Нова парола (празно = без промяна)" : "Парола"}>
-          <input
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={inputClass}
-          />
-        </Field>
-        <button
-          disabled={busy || !username.trim() || (!member.login && !password)}
-          onClick={async () => {
-            const ok = await save(
-              { username: username.trim(), ...(password ? { password } : {}) },
-              member.login ? "Входът е обновен." : "Входът е създаден.",
-            );
-            if (ok) setPassword("");
-          }}
-          className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-        >
-          Запази входа
-        </button>
-      </div>
+      ) : (
+        <div className="space-y-3 rounded-xl border border-neutral-200 p-3">
+          <p className="text-sm font-semibold text-neutral-900">
+            {member.login ? "Вход в системата" : "Още няма вход – създайте го"}
+          </p>
+          <Field label="Потребителско име">
+            <input
+              value={username}
+              autoCapitalize="none"
+              onChange={(e) => setUsername(e.target.value)}
+              className={inputClass}
+            />
+          </Field>
+          <Field label={member.login ? "Нова парола (празно = без промяна)" : "Парола"}>
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={inputClass}
+            />
+          </Field>
+          <button
+            disabled={busy || !username.trim() || (!member.login && !password)}
+            onClick={async () => {
+              const ok = await save(
+                { username: username.trim(), ...(password ? { password } : {}) },
+                member.login ? "Входът е обновен." : "Входът е създаден.",
+              );
+              if (ok) setPassword("");
+            }}
+            className="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          >
+            Запази входа
+          </button>
+        </div>
+      )}
     </div>
   );
 }

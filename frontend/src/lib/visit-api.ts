@@ -3,8 +3,8 @@
 import { request, type BookingItem, type BookingStatus } from "./api";
 import { icsStamp } from "./format";
 
-/** "mine": already in this client's profile; "other": in someone else's; "free": not attached to any account. */
-export type VisitLink = "mine" | "other" | "free";
+/** "mine": already in this client's profile; "other": in someone else's; "free": not attached to any account; "expired": too late to attach. */
+export type VisitLink = "mine" | "other" | "free" | "expired";
 
 export type Visit = {
   id: number;

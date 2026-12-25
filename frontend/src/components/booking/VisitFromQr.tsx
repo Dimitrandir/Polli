@@ -115,6 +115,10 @@ export function VisitFromQr({ token, linkOnLoad = false }: { token: string; link
                   </>
                 ) : visit.link === "other" ? (
                   <p className="mt-2 text-sm text-ink-soft">Този час вече е свързан с друг профил.</p>
+                ) : visit.link === "expired" ? (
+                  <p className="mt-2 text-sm text-ink-soft">
+                    Времето за свързване изтече. Помолете салона да ви покаже нов код.
+                  </p>
                 ) : (
                   <>
                     <p className="mt-1 text-sm text-ink-soft">

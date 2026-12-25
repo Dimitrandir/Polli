@@ -64,6 +64,8 @@ docker compose -f docker-compose.server.yml exec backend python manage.py create
 - Сайтът: http://localhost:3000, календарът на персонала: http://localhost:3000/personal
 - Админ: http://localhost:8000/admin/ (отваря се само от този компютър)
 
+И двата адреса работят само на самия компютър. Таблетът и телефоните отварят сайта през линка на тунела (т. 4).
+
 ## 4. Публичният линк (тунел)
 
 ```powershell

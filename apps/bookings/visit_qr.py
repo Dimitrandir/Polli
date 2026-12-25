@@ -20,10 +20,16 @@ from django.utils import timezone
 from apps.clients.models import Client
 from apps.salon.models import SalonInfo
 
+from .history import record as log_event
 from .models import Booking, BookingStatus
 
 SALT = "bookings.visit-qr"
 MAX_AGE = timedelta(hours=3)
+# Attaching the visit to a profile opens the client's whole record, so that works only while the
+# client is still at the desk.
+LINK_MAX_AGE = timedelta(minutes=30)
+LINKED_EVENT = "Свърза часа през QR кода с профил"
+LINK_EXPIRED = "Кодът вече не може да се свърже с профил. Помолете салона да ви покаже нов."
 
 
 class VisitLinkError(Exception):
@@ -51,6 +57,14 @@ def booking_for_token(token):
         .filter(pk=data.get("b"))
         .first()
     )
+
+
+def can_still_link(token):
+    try:
+        _signer().unsign_object(token, max_age=LINK_MAX_AGE)
+    except signing.BadSignature:
+        return False
+    return True
 
 
 def site_origin(origin=None):
@@ -95,7 +109,7 @@ def link_visit(booking, user):
     - The salon's client record has no account yet and the user has no record: the record becomes
       theirs (with all past visits), and gets the account's email if it had none, so reminders reach them.
     - The user already has a record: only this visit moves to it.
-    - The record already belongs to another account: refused.
+    - The record already belongs to another account, or the salon has another email on it: refused.
     """
     if user is None or not user.is_authenticated:
         raise VisitLinkError("Влезте в профила си, за да свържете часа.")
@@ -111,15 +125,21 @@ def link_visit(booking, user):
 
     own = Client.objects.filter(user=user).first()
     if own is None:
+        if record.email and record.email != user.email.strip().lower():
+            raise VisitLinkError(
+                "Салонът има друг имейл за вас. Влезте с него или помолете салона да го смени, и опитайте пак."
+            )
         record.user = user
         fields = ["user"]
         if not record.email and user.email:
             record.email = user.email.strip().lower()
             fields.append("email")
         record.save(update_fields=fields)
+        log_event(booking, f"{LINKED_EVENT} {user.email}", who="клиентът")
         return record
     booking.client = own
     booking.save(update_fields=["client", "updated_at"])
+    log_event(booking, f"{LINKED_EVENT} {user.email}", who="клиентът")
     return own
 
 

@@ -164,6 +164,8 @@ class BookingItem(models.Model):
 
     def clean(self):
         """Admin-side guard against double-booking a specialist."""
+        from .conflicts import find_clash
+
         super().clean()
         if not (self.start_at and self.end_at and self.specialist_id):
             return
@@ -171,21 +173,7 @@ class BookingItem(models.Model):
             raise ValidationError({"end_at": "Краят трябва да е след началото."})
         busy_until = self.busy_until or self.end_at
         mine = busy_intervals(self.start_at, busy_until, self.pause_start, self.pause_end)
-        candidates = (
-            BookingItem.objects.filter(
-                specialist_id=self.specialist_id,
-                booking__status__in=OCCUPYING_STATUSES,
-                start_at__lt=busy_until,
-                busy_until__gt=self.start_at,
-            )
-            .exclude(pk=self.pk)
-            .exclude(booking_id=self.booking_id)
-            .select_related("booking__client")
-        )
-        clash = next(
-            (c for c in candidates if any(overlaps(c.busy_intervals, a, b) for a, b in mine)),
-            None,
-        )
+        clash = find_clash(self.specialist_id, mine, exclude_booking=self.booking_id)
         if clash:
             raise ValidationError(
                 f"{self.specialist} вече е зает(а) в този интервал: {clash.booking.client.full_name}, "

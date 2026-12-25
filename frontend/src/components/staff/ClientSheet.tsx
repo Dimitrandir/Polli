@@ -464,8 +464,9 @@ function ContactsForm({
       onSubmit={(e) => {
         e.preventDefault();
         // A hidden phone comes as "": leave it out so it is not changed.
-        const { phone, ...rest } = form;
-        onSave(card.phone_hidden ? rest : { ...rest, phone });
+        // The email goes with it: it opens the client's profile, where the phone is.
+        const { phone, email, ...names } = form;
+        onSave(card.phone_hidden ? names : { ...names, phone, email });
       }}
       className="space-y-3 rounded-xl border border-neutral-200 p-3"
     >
@@ -477,13 +478,15 @@ function ContactsForm({
           <input value={form.last_name} onChange={set("last_name")} className={inputClass} />
         </Field>
         {!card.phone_hidden && (
-          <Field label="Телефон">
-            <input required type="tel" value={form.phone} onChange={set("phone")} className={inputClass} />
-          </Field>
+          <>
+            <Field label="Телефон">
+              <input required type="tel" value={form.phone} onChange={set("phone")} className={inputClass} />
+            </Field>
+            <Field label="Имейл">
+              <input type="email" value={form.email} onChange={set("email")} className={inputClass} />
+            </Field>
+          </>
         )}
-        <Field label="Имейл">
-          <input type="email" value={form.email} onChange={set("email")} className={inputClass} />
-        </Field>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button

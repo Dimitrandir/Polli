@@ -12,6 +12,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -45,7 +46,12 @@ def team_member(specialist, request):
             for h in specialist.working_hours.all()
         ],
         "login": (
-            {"username": user.get_username(), "is_admin": is_salon_admin(user), "is_active": user.is_active}
+            {
+                "username": user.get_username(),
+                "is_admin": is_salon_admin(user),
+                "is_active": user.is_active,
+                "locked": login_locked(user, request.user),
+            }
             if user
             else None
         ),
@@ -78,7 +84,12 @@ class MemberSerializer(serializers.Serializer):
 ADMIN_FIELDS = {"order", "is_active", "is_online_bookable", "is_admin", "username", "password"}
 
 
-def _apply_login(specialist, v):
+def login_locked(user, by):
+    """A superuser (the owner of the Django admin) is above the salon's administrators."""
+    return bool(user and user.is_superuser and not by.is_superuser)
+
+
+def _apply_login(specialist, v, by):
     """Create or update the specialist's login from `username` / `password` / `is_admin`."""
     if not {"username", "password", "is_admin"} & set(v):
         return
@@ -86,6 +97,8 @@ def _apply_login(specialist, v):
     user = specialist.user
     username = v.get("username", "").strip()
     password = v.get("password", "")
+    if login_locked(user, by):
+        raise PermissionDenied("Това е главният акаунт на системата. Само той може да променя входа си.")
     if username and (user is None or username != user.get_username()):
         if User.objects.filter(username__iexact=username).exclude(pk=getattr(user, "pk", None)).exists():
             raise serializers.ValidationError({"username": "Това потребителско име е заето."})
@@ -137,7 +150,7 @@ class TeamView(APIView):
                 order=v.get("order", Specialist.objects.count()),
                 is_online_bookable=v.get("is_online_bookable", True),
             )
-            _apply_login(specialist, v)
+            _apply_login(specialist, v, request.user)
         return Response(team_member(specialist, request), status=status.HTTP_201_CREATED)
 
 
@@ -184,7 +197,7 @@ class TeamMemberView(APIView):
                     setattr(specialist, field, v[field])
             specialist.save()
             if admin:
-                _apply_login(specialist, v)
+                _apply_login(specialist, v, request.user)
                 if "is_active" in v and specialist.user and not specialist.user.is_superuser:
                     # Someone who does not work at the moment cannot log in either.
                     specialist.user.is_active = v["is_active"]
