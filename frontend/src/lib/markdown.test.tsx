@@ -57,6 +57,15 @@ describe("Markdown", () => {
     expect(container.querySelector("hr")).not.toBeNull();
   });
 
+  it("shows a link with a bold name inside italic text", () => {
+    const { container } = render(
+      <Markdown source="*Публикувана в [**iNews.bg**](https://inews.bg/Любопитно/a-_l.a_c.1.html).* И *друго*." />,
+    );
+    expect(screen.getByRole("link", { name: "iNews.bg" })).toHaveAttribute("href", expect.stringContaining("https://inews.bg/"));
+    expect(container.querySelectorAll("em")).toHaveLength(2);
+    expect(container).toHaveTextContent("Публикувана в iNews.bg. И друго.");
+  });
+
   it("shows raw HTML as text", () => {
     const { container } = render(<Markdown source={'<img src=x onerror="alert(1)">'} />);
     expect(container.querySelector("img")).toBeNull();

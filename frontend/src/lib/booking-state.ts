@@ -176,6 +176,9 @@ export function previousStep(step: Step): Step {
 
 export type SpecialistChoice = { id: number; name: string };
 
+/** Photo and position of a specialist, shown where the client picks one. */
+export type SpecialistProfile = { id: number; title: string; photo: string | null };
+
 /** Everyone who takes online bookings for at least one service of the category, in menu order. */
 export function categorySpecialists(category: Category): SpecialistChoice[] {
   const people = new Map<number, SpecialistChoice>();

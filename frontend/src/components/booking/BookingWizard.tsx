@@ -6,7 +6,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { accountApi } from "@/lib/account-api";
 import { api, ApiError, type Category } from "@/lib/api";
-import { initialState, nextStep, previousStep, reducer, type Step } from "@/lib/booking-state";
+import { initialState, nextStep, previousStep, reducer, type SpecialistProfile, type Step } from "@/lib/booking-state";
 import { NEW_BOOKING_EVENT } from "@/lib/site";
 
 import { Skeleton } from "../ui/Skeleton";
@@ -20,12 +20,15 @@ import { TimeStep } from "./TimeStep";
 export function BookingWizard({
   initialCategories,
   preselect,
+  profiles,
   salonPhone,
   mapsUrl,
 }: {
   initialCategories?: Category[];
   /** Id of a service to start with, e.g. from "Запази час" on the services page. */
   preselect?: number;
+  /** Photos and positions of the team, for picking a specialist. */
+  profiles?: SpecialistProfile[];
   /** For the call button when the salon does not take online bookings from this client. */
   salonPhone?: string;
   /** Google Maps link for "Виж на картата" after booking. */
@@ -130,7 +133,7 @@ export function BookingWizard({
             >
               {state.step === "services" &&
                 (categories ? (
-                  <ServicesStep categories={categories} state={state} dispatch={dispatch} />
+                  <ServicesStep categories={categories} profiles={profiles} state={state} dispatch={dispatch} />
                 ) : loadError ? (
                   <p role="alert" className="rounded-2xl bg-surface p-6 text-danger ring-1 ring-line">
                     {loadError}

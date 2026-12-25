@@ -350,8 +350,8 @@ export function BookingSheet({
 
 const TONES = {
   staff: "bg-[var(--staff)] text-white",
-  success: "bg-green-600 text-white",
-  warning: "bg-amber-500 text-white",
+  success: "bg-green-700 text-white",
+  warning: "bg-amber-700 text-white",
   danger: "bg-red-600 text-white",
   neutral: "bg-neutral-800 text-white",
 };

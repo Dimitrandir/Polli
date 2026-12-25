@@ -17,7 +17,8 @@ export default function SiteLayout({ children }: Readonly<{ children: React.Reac
           <Link href="/" className="shrink-0 text-ink" title="Начало">
             <LogoInline className="h-9 w-auto sm:h-11" />
           </Link>
-          <SiteNav className="hidden items-center gap-1 md:flex" />
+          {/* The full menu needs about 1000px; tablets held upright get the second row, like phones. */}
+          <SiteNav className="hidden items-center gap-1 lg:flex" />
           <div className="flex items-center gap-1">
             <ThemeToggle />
             <AccountLink />
@@ -28,7 +29,7 @@ export default function SiteLayout({ children }: Readonly<{ children: React.Reac
             </BookingLink>
           </div>
         </div>
-        <SiteNav className="mx-auto flex max-w-7xl justify-between overflow-x-auto px-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-start sm:gap-1 md:hidden" />
+        <SiteNav className="mx-auto flex max-w-7xl justify-between overflow-x-auto px-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:justify-start sm:gap-1 lg:hidden" />
       </header>
       {children}
       <SiteFooter />

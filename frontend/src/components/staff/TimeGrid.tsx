@@ -493,6 +493,12 @@ function BookingBlock({
   const { booking } = block;
   const width = 100 / block.lanes;
   const noShow = booking.status === "no_show";
+  const boxHeight = Math.max(height - 2, 18);
+  // The bar at the bottom edge must never cross the name: that looks like the struck-through name of a no-show.
+  // A half-hour visit gets a thin bar in the bottom right corner, a shorter one none (its edge can still be dragged).
+  const short = boxHeight < 56;
+  const showBar = boxHeight >= 38;
+  const serviceLines = Math.floor((boxHeight - 49) / 16.25);
   const edge = useRef<HTMLSpanElement | null>(null);
   const onEdgeTouch = useRef(onResizeTouchStart);
   useEffect(() => {
@@ -515,12 +521,12 @@ function BookingBlock({
         onOpen();
       }}
       onContextMenu={(e) => e.preventDefault()}
-      className={`absolute overflow-hidden rounded-[3px] border border-black/10 px-1.5 py-1 text-left text-white shadow-sm [-webkit-touch-callout:none] ${
+      className={`absolute flex flex-col items-stretch justify-start overflow-hidden rounded-[3px] border border-black/10 px-1.5 text-left ${short ? "py-px" : "py-1"} text-white shadow-sm [-webkit-touch-callout:none] ${
         noShow || dragging ? "opacity-40" : ""
       }`}
       style={{
         top: top + 1,
-        height: Math.max(height - 2, 18),
+        height: boxHeight,
         left: `calc(${block.lane * width}% + 2px)`,
         width: `calc(${width}% - 4px)`,
         background: color,
@@ -533,10 +539,14 @@ function BookingBlock({
         {booking.source === "online" && <Globe size={12} className="shrink-0" aria-label="онлайн" />}
         {booking.status === "completed" && <Check size={14} className="ml-auto shrink-0" aria-label="изпълнена" />}
       </span>
-      <span className={`block truncate text-[14px] leading-snug font-bold ${noShow ? "line-through" : ""}`}>
+      <span className={`block shrink-0 truncate text-[14px] font-bold ${short ? "leading-tight" : "leading-snug"} ${noShow ? "line-through" : ""}`}>
         {booking.client.name}
       </span>
-      <span className="block text-[13px] leading-tight opacity-95">{block.services.join(", ")}</span>
+      {serviceLines > 0 && (
+        <span className="line-clamp-(--lines) shrink-0 text-[13px] leading-tight" style={{ "--lines": serviceLines } as React.CSSProperties}>
+          {block.services.join(", ")}
+        </span>
+      )}
       {onResizePointerDown && booking.status === "confirmed" && (
         <span
           ref={edge}
@@ -545,9 +555,9 @@ function BookingBlock({
           title="Плъзнете, за да смените края на часа"
           onPointerDown={onResizePointerDown}
           onClick={(e) => e.stopPropagation()}
-          className="absolute inset-x-0 bottom-0 flex h-5 cursor-ns-resize touch-none items-end justify-center pb-1"
+          className={`absolute inset-x-0 bottom-0 flex h-5 cursor-ns-resize touch-none items-end ${short ? "justify-end pr-1.5" : "justify-center"}`}
         >
-          <span className="h-1 w-8 rounded-full bg-white/70" />
+          {showBar && <span className={`w-8 rounded-full bg-white/70 ${short ? "mb-px h-0.5" : "mb-1 h-1"}`} />}
         </span>
       )}
     </button>

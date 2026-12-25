@@ -44,14 +44,14 @@ export function DoneStep({
         >
           <Check className="size-10" strokeWidth={2.5} />
         </motion.span>
-        <motion.h2
+        <motion.h1
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.15 }}
           className="mt-6 font-display text-5xl font-semibold text-ink"
         >
           Очакваме ви!
-        </motion.h2>
+        </motion.h1>
         <p className="mt-3 text-ink-soft">Резервацията е потвърдена. Запазете линка по-долу, за да я управлявате.</p>
       </div>
 

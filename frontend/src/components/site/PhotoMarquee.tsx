@@ -43,7 +43,6 @@ export function PhotoMarquee({
               src={photo.src}
               alt={copy || href ? "" : photo.alt}
               fill
-              unoptimized
               // The strip is in the first screen, so its first photos load right away.
               loading={copy ? "lazy" : "eager"}
               sizes={sizes}

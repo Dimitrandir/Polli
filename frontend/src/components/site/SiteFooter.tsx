@@ -6,6 +6,9 @@ import { mapsHref, openingHoursRows } from "@/lib/site";
 import { Logo } from "./Logo";
 import { NAV, PRODUCTS_LINK } from "./SiteNav";
 
+/** Rows at least 40px tall, so a finger hits the right one. */
+const LINK = "inline-flex min-h-10 items-center hover:text-ink";
+
 export async function SiteFooter() {
   const salon = await content.salon();
   return (
@@ -14,20 +17,20 @@ export async function SiteFooter() {
         <div>
           <Logo className="h-auto w-24 text-ink" title={salon?.name ?? "SIS Esthetics Hair"} />
           {salon && (
-            <address className="mt-4 space-y-1 not-italic">
+            <address className="mt-2 not-italic">
               <p>
-                <a href={mapsHref(salon)} target="_blank" rel="noopener noreferrer" className="hover:text-ink">
+                <a href={mapsHref(salon)} target="_blank" rel="noopener noreferrer" className={LINK}>
                   {salon.address}
                 </a>
               </p>
               <p>
-                <a href={`tel:${salon.phone.replace(/\s/g, "")}`} className="hover:text-ink">
+                <a href={`tel:${salon.phone.replace(/\s/g, "")}`} className={LINK}>
                   {salon.phone}
                 </a>
               </p>
               {salon.email && (
                 <p>
-                  <a href={`mailto:${salon.email}`} className="hover:text-ink">
+                  <a href={`mailto:${salon.email}`} className={LINK}>
                     {salon.email}
                   </a>
                 </p>
@@ -48,19 +51,19 @@ export async function SiteFooter() {
             </dl>
           </div>
         )}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col items-start">
           {NAV.map(({ href, label }) => (
-            <Link key={href} href={href} className="hover:text-ink">
+            <Link key={href} href={href} className={LINK}>
               {label}
             </Link>
           ))}
-          <a href={PRODUCTS_LINK.href} target="_blank" rel="noopener noreferrer" className="hover:text-ink">
+          <a href={PRODUCTS_LINK.href} target="_blank" rel="noopener noreferrer" className={LINK}>
             {PRODUCTS_LINK.label} INNATA
           </a>
-          <Link href="/obshti-usloviya" className="hover:text-ink">
+          <Link href="/obshti-usloviya" className={LINK}>
             Общи условия
           </Link>
-          <Link href="/poveritelnost" className="hover:text-ink">
+          <Link href="/poveritelnost" className={LINK}>
             Поверителност
           </Link>
         </div>

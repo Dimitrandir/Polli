@@ -3,11 +3,28 @@
 import { SALON_TZ } from "./format";
 import type { DaySchedule, StaffBooking } from "./staff-api";
 
+/** Contrast of white text on a colour (WCAG), 1–21. */
+function whiteContrast(rgb: number[]): number {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+}
+
+/** The same colour, darkened only as much as the white text on it needs to be easy to read (4.5:1). */
+export function readableColor(color: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return color;
+  let rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  while (whiteContrast(rgb) < 4.5) rgb = rgb.map((v) => Math.floor(v * 0.98));
+  return `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
 /** Column colours when a specialist has none set in the admin, close to Studio24's. */
-export const PALETTE = ["#7cb342", "#1565c0", "#ab1fa8", "#ef6c00", "#00897b", "#c62828", "#6d4c41", "#3949ab"];
+export const PALETTE = ["#7cb342", "#1565c0", "#ab1fa8", "#ef6c00", "#00897b", "#c62828", "#6d4c41", "#3949ab"].map(readableColor);
 
 export function specialistColor(color: string, index: number): string {
-  return color || PALETTE[index % PALETTE.length];
+  return color ? readableColor(color) : PALETTE[index % PALETTE.length];
 }
 
 const partsFormat = new Intl.DateTimeFormat("en-CA", {

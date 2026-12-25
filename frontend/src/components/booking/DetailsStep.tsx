@@ -89,7 +89,7 @@ export function DetailsStep({
 
   return (
     <section>
-      <StepHeading eyebrow="Стъпка 3" title="Вашите данни" hint="Ще ви изпратим потвърждение. Плащането е на място в салона, с карта или в брой." />
+      <StepHeading eyebrow="Стъпка 3" title="Вашите данни" hint="Оставете имейл, ако искате потвърждение. Плащането е на място в салона, с карта или в брой." />
 
       <form onSubmit={submit} className="space-y-5">
         <div className="grid gap-5 sm:grid-cols-2">

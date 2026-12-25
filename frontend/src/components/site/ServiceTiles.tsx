@@ -24,7 +24,6 @@ function TileFace({ tile }: { tile: Tile }) {
         src={tile.src}
         alt={tile.alt}
         fill
-        unoptimized
         sizes="(min-width: 1024px) 33vw, 50vw"
         className="object-cover transition duration-700 group-hover:scale-[1.04]"
       />
@@ -122,7 +121,7 @@ function TilePanel({ tile, categories, onClose }: { tile: Tile; categories: Cate
           onPointerDown={(e) => drag.start(e)}
           className="relative h-36 shrink-0 touch-none sm:h-44"
         >
-          <Image src={tile.src} alt="" fill unoptimized sizes="(min-width: 640px) 42rem, 100vw" className="object-cover" />
+          <Image src={tile.src} alt="" fill sizes="(min-width: 640px) 42rem, 100vw" className="object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-black/10" />
           <span aria-hidden className="absolute left-1/2 top-2.5 h-1.5 w-12 -translate-x-1/2 rounded-full bg-white/70 sm:hidden" />
           <button

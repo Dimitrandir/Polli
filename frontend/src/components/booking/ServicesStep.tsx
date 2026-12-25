@@ -13,6 +13,7 @@ import {
   MAX_SERVICES,
   offerFor,
   pickedSpecialist,
+  type SpecialistProfile,
 } from "@/lib/booking-state";
 import { formatDuration, formatPrice } from "@/lib/format";
 import { itemRange, type MenuItem, menuItems, searchMenu } from "@/lib/services";
@@ -31,10 +32,12 @@ function forSpecialist(group: ServiceGroup, specialist: number | null): ServiceG
 
 export function ServicesStep({
   categories,
+  profiles,
   state,
   dispatch,
 }: {
   categories: Category[];
+  profiles?: SpecialistProfile[];
   state: BookingState;
   dispatch: (a: Action) => void;
 }) {
@@ -114,10 +117,11 @@ export function ServicesStep({
 
       {!results && category && people.length > 0 && (
         <div className="mb-8">
-          <h3 className="mb-3 font-display text-2xl font-semibold text-ink">При кого?</h3>
+          <h2 className="mb-3 font-display text-2xl font-semibold text-ink">При кого?</h2>
           <SpecialistPicker
             label={`Специалист за ${category.name}`}
             people={people}
+            profiles={profiles}
             value={picked}
             onChange={(id) => dispatch({ type: "setCategorySpecialist", category: category.slug, specialistId: id })}
           />
