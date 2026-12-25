@@ -47,7 +47,7 @@ import { BookingSheet } from "./BookingSheet";
 import { MonthPicker } from "./MonthPicker";
 import { NewBookingSheet, type NewBookingDraft } from "./NewBookingSheet";
 import { OnlineDaySheet } from "./OnlineBlocks";
-import { MenuItem, MessagesBubble, SectionLinks, useUnread } from "./StaffNav";
+import { MenuBackdrop, MenuItem, MessagesBubble, SectionLinks, useUnread } from "./StaffNav";
 import { NewBookingAlert } from "./NewBookingAlert";
 import { PX, TimeGrid, type GridColumn } from "./TimeGrid";
 import { TimeOffSheet } from "./TimeOffSheet";
@@ -406,7 +406,9 @@ export function DayCalendar({
       <main className="flex min-w-0 flex-1 flex-col">
         <h1 className="sr-only">Календар</h1>
         {/* Top bar: date, previous / today / next, the team, menu – like Studio24. */}
-        <header className="relative z-30 flex h-14 shrink-0 items-center gap-1 bg-[var(--staff)] px-3 text-white shadow">
+        <header
+          className={`relative ${menuOpen ? "z-50" : "z-30"} flex h-14 shrink-0 items-center gap-1 bg-[var(--staff)] px-3 text-white shadow`}
+        >
           {!sideOpen && (
             <button
               aria-label="Покажи календара"
@@ -503,6 +505,7 @@ export function DayCalendar({
             )}
           </button>
           {loading && <span className="absolute right-0 bottom-0 left-0 h-0.5 animate-pulse bg-white/70" />}
+          {menuOpen && <MenuBackdrop onClose={() => setMenuOpen(false)} />}
           {menuOpen && (
             <div className="absolute top-full right-2 mt-1 w-60 overflow-hidden rounded-xl bg-white text-neutral-800 shadow-xl">
               <MenuItem
