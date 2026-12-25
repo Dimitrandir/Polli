@@ -52,7 +52,7 @@ class BookingRightsTests(ManageTestCase):
         self.assertEqual(response.status_code, 201, response.content)
         self.assertTrue(response.json()["can_edit"])  # Ivan booked it, so he may change it
 
-        others = self.book(self.poli, self.colour, at(self.day, 14))
+        others = self.book(self.poli, self.colour, at(self.day, 14) - timedelta(days=28))
         url = reverse("api:staff-booking-detail", args=[others.pk])
         self.assertFalse(self.api.get(url).json()["can_edit"])
         self.assertEqual(self.api.patch(url, {"status": "completed"}, format="json").status_code, 403)

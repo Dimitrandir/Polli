@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.db import transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -178,14 +179,16 @@ class BookingCreateView(APIView):
         data.is_valid(raise_exception=True)
         v = data.validated_data
         try:
-            client = resolve_client(**v["client"], user=request.user, consent=v["consent"])
-            booking = create_booking(
-                client=client,
-                requests=data.item_requests(),
-                start=v["start"],
-                parallel=v["parallel"],
-                note=v["note"],
-            )
+            # Together: when the time turns out to be taken, no client record is left behind.
+            with transaction.atomic():
+                client = resolve_client(**v["client"], user=request.user, consent=v["consent"])
+                booking = create_booking(
+                    client=client,
+                    requests=data.item_requests(),
+                    start=v["start"],
+                    parallel=v["parallel"],
+                    note=v["note"],
+                )
         except BookingError as exc:
             return booking_error_response(exc)
         booking = _booking_queryset().get(pk=booking.pk)
@@ -268,9 +271,11 @@ def _visit_or_404(token):
     return booking
 
 
-def _visit_payload(request, booking):
+def _visit_payload(request, booking, token):
     data = VisitSerializer(booking).data
     data["link"] = visit_qr.link_state(booking, request.user)
+    if data["link"] == "free" and not visit_qr.can_still_link(token):
+        data["link"] = "expired"
     salon = SalonInfo.load()
     data["salon"] = {
         "name": salon.name if salon else "SIS Esthetics Hair",
@@ -284,7 +289,7 @@ class VisitView(APIView):
     """The visit behind a QR code (the token is the authorisation)."""
 
     def get(self, request, token):
-        return Response(_visit_payload(request, _visit_or_404(token)))
+        return Response(_visit_payload(request, _visit_or_404(token), token))
 
 
 class VisitIcsView(APIView):
@@ -307,8 +312,10 @@ class VisitLinkView(APIView):
     def post(self, request, token):
         booking = _visit_or_404(token)
         try:
+            if visit_qr.link_state(booking, request.user) == "free" and not visit_qr.can_still_link(token):
+                raise visit_qr.VisitLinkError(visit_qr.LINK_EXPIRED)
             visit_qr.link_visit(booking, request.user)
         except visit_qr.VisitLinkError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         booking.refresh_from_db()
-        return Response(_visit_payload(request, booking))
+        return Response(_visit_payload(request, booking, token))

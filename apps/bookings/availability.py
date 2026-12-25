@@ -310,16 +310,27 @@ class AvailabilityEngine:
             pause_end=pause_end,
         )
 
-    def _plan_sequential(self, data, start):
-        planned = []
-        t = start
-        for req, cands in zip(self.requests, self.candidates, strict=True):
-            item = next((i for ss in cands if (i := self._try(data, ss, t, planned, req.duration_minutes))), None)
-            if item is None:
-                return None
-            planned.append(item)
-            t = item.end
-        return planned
+    def _plan_sequential(self, data, start, planned=(), dead_ends=None):
+        """The first combination of specialists that fits, in their order; None when there is none."""
+        planned = list(planned)
+        dead_ends = set() if dead_ends is None else dead_ends
+        index = len(planned)
+        if index == len(self.candidates):
+            return planned
+        # Who did the earlier services does not matter for the rest, only when they ran. Remembering
+        # the failed timings keeps the search short with many services and specialists.
+        timing = tuple((p.start, p.end) for p in planned)
+        if timing in dead_ends:
+            return None
+        t = planned[-1].end if planned else start
+        for ss in self.candidates[index]:
+            item = self._try(data, ss, t, planned, self.requests[index].duration_minutes)
+            if item is not None:
+                result = self._plan_sequential(data, start, [*planned, item], dead_ends)
+                if result:
+                    return result
+        dead_ends.add(timing)
+        return None
 
     def _plan_parallel(self, data, start, index=0, planned=None):
         planned = planned or []

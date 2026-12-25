@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status
@@ -132,19 +133,24 @@ class ConfirmProposalView(APIView):
         except KeyError:
             return _error("Услугата вече не се предлага. Моля, попитайте асистента за друг час.")
         try:
-            client = resolve_client(**v["client"], user=request.user, consent=v["consent"])
-            booking = create_booking(
-                client=client,
-                requests=requests,
-                start=proposal.start_at,
-                parallel=proposal.parallel,
-                note=proposal.note,
-                who="клиентът чрез асистента на сайта",
-            )
+            # Together: when the time turns out to be taken, no client record is left behind.
+            with transaction.atomic():
+                # A second tap on the button waits here and then finds the booking.
+                if BookingProposal.objects.select_for_update().get(pk=proposal.pk).booking_id:
+                    return _error("Този час вече е потвърден.")
+                client = resolve_client(**v["client"], user=request.user, consent=v["consent"])
+                booking = create_booking(
+                    client=client,
+                    requests=requests,
+                    start=proposal.start_at,
+                    parallel=proposal.parallel,
+                    note=proposal.note,
+                    who="клиентът чрез асистента на сайта",
+                )
+                proposal.booking = booking
+                proposal.save(update_fields=["booking"])
         except BookingError as exc:
             return _error(str(exc))
-        proposal.booking = booking
-        proposal.save(update_fields=["booking"])
 
         start = timezone.localtime(booking.start_at)
         conversation.pending_notes = [

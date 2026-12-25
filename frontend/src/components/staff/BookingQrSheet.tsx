@@ -59,7 +59,7 @@ export function BookingQrSheet({ booking, onClose }: { booking: StaffBooking; on
         Клиентът сканира кода с камерата на телефона и избира „Добави в календара“ или „Свържи с профила ми“.
       </p>
       {qr && (
-        <p className="mt-1 text-center text-xs text-neutral-500">Кодът важи до {formatTime(qr.expires_at)}.</p>
+        <p className="mt-1 text-center text-xs text-neutral-500">Кодът важи до {formatTime(qr.expires_at)}, а за свързване с профил – 30 минути.</p>
       )}
     </Sheet>
   );

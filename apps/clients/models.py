@@ -92,7 +92,11 @@ class ClientNote(models.Model):
 
     client = models.ForeignKey(Client, on_delete=models.CASCADE, related_name="private_notes", verbose_name="клиент")
     author = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+", verbose_name="автор"
+        # Deleting a team member's account must not take their notes along: switch the account off instead.
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name="автор",
     )
     text = models.TextField("бележка")
     created_at = models.DateTimeField("създадена", auto_now_add=True)

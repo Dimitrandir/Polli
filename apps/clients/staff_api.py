@@ -119,6 +119,12 @@ class StaffClientDetailView(APIView):
                 {"detail": "Само администратор може да променя телефона на клиента."},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        # Whoever logs in with the email on the record gets the client's profile, phone included.
+        if "email" in v and v["email"].strip().lower() != client.email and not can_see_client_phones(request.user):
+            return Response(
+                {"detail": "Само администратор може да променя имейла на клиента."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         if "phone" in v and Client.objects.filter(phone=v["phone"]).exclude(pk=client.pk).exists():
             return Response(
                 {"detail": "Друг клиент вече е с този телефон. Потърсете го в клиентите."},

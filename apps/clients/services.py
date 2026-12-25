@@ -106,7 +106,9 @@ def delete_account(user, now=None):
     Visits stay (without personal data) so the salon's statistics and accounting add up;
     future visits are cancelled.
     """
-    from apps.bookings.models import BookingStatus, CancelledBy
+    from apps.accounts.models import LoginCode
+    from apps.bookings.models import BookingEvent, BookingStatus, CancelledBy
+    from apps.bookings.visit_qr import LINKED_EVENT
 
     now = now or timezone.now()
     client = client_for(user)
@@ -118,6 +120,11 @@ def delete_account(user, now=None):
             cancellation_reason="Изтрит профил",
         )
         client.bookings.update(note="", internal_note="")
+        # The history of a visit names whoever made a change: here, the client.
+        BookingEvent.objects.filter(booking__client=client, user__isnull=True, who=client.full_name[:150]).update(
+            who="клиентът"
+        )
+        BookingEvent.objects.filter(booking__client=client, text__startswith=LINKED_EVENT).update(text=LINKED_EVENT)
         client.messages.all().delete()
         client.private_notes.all().delete()
         # update() skips save(), which would turn the placeholder into a phone number.
@@ -135,6 +142,7 @@ def delete_account(user, now=None):
             marketing_consent_at=None,
             preferred_specialist=None,
         )
+    LoginCode.objects.filter(email=user.email.strip().lower()).delete()
     user.delete()
 
 

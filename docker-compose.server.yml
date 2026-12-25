@@ -18,6 +18,8 @@ x-backend: &backend
     # Never DEBUG on a computer that is reachable from the internet.
     DJANGO_DEBUG: "false"
     DJANGO_SERVE_MEDIA: "true"
+    # The tunnel is https; browsers also accept these cookies on http://localhost.
+    DJANGO_SECURE_COOKIES: "true"
     DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1,backend"
     DJANGO_CSRF_TRUSTED_ORIGINS: "http://localhost:3000,https://*.trycloudflare.com,${SITE_URL:-http://localhost:3000}"
     FRONTEND_URL: "${SITE_URL:-http://localhost:3000}"
@@ -61,7 +63,8 @@ services:
     image: ghcr.io/dimitrandir/polli-frontend:${IMAGE_TAG:-latest}
     build: ./frontend
     ports:
-      - "3000:3000"
+      # Only on this computer: visitors come through the tunnel.
+      - "127.0.0.1:3000:3000"
     restart: unless-stopped
     depends_on:
       - backend
