@@ -173,8 +173,16 @@ export function NewBookingSheet({
     }
   }
 
+  const unsaved =
+    chosen.length > 0 ||
+    (client?.id ?? null) !== (draft.client?.id ?? null) ||
+    (newClient !== null && Object.values(newClient).some((v) => v.trim())) ||
+    note.trim() !== "" ||
+    reason.trim() !== "";
+
   return (
     <Sheet
+      unsaved={unsaved}
       title={kind === "block" ? "Блокирай време" : "Нов час"}
       onClose={onClose}
       footer={

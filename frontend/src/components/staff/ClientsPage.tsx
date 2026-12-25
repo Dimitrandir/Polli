@@ -184,7 +184,7 @@ function NewClientSheet({
   }
 
   return (
-    <Sheet title="Нов клиент" onClose={onClose}>
+    <Sheet title="Нов клиент" onClose={onClose} unsaved={Object.values(form).some((v) => v.trim() && v !== initial.trim())}>
       <form onSubmit={save} className="space-y-3">
         <div className="grid grid-cols-2 gap-2">
           <Field label="Име">

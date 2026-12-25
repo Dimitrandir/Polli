@@ -3,36 +3,32 @@
 import clsx from "clsx";
 import { Layers, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
+import Image from "next/image";
 
-import type { Action, BookingState, SpecialistChoice } from "@/lib/booking-state";
-
-function initials(name: string) {
-  return name
-    .replace(/\(.*?\)/g, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-}
+import type { Action, BookingState, SpecialistChoice, SpecialistProfile } from "@/lib/booking-state";
+import { initials } from "@/lib/initials";
 
 /** The specialists of a category, picked before its services so their own prices can be shown. */
 export function SpecialistPicker({
   label,
   people,
+  profiles = [],
   value,
   onChange,
 }: {
   label: string;
   people: SpecialistChoice[];
+  profiles?: SpecialistProfile[];
   /** undefined = nobody picked yet. */
   value: number | null | undefined;
   onChange: (id: number | null) => void;
 }) {
   const options = [
-    ...people.map((p) => ({ id: p.id as number | null, name: p.name, detail: "Услуги и цени" })),
-    { id: null as number | null, name: "Без предпочитание", detail: "Първият свободен специалист" },
+    ...people.map((p) => {
+      const profile = profiles.find((s) => s.id === p.id);
+      return { id: p.id as number | null, name: p.name, detail: profile?.title ?? "", photo: profile?.photo ?? null };
+    }),
+    { id: null as number | null, name: "Без предпочитание", detail: "Първият свободен специалист", photo: null },
   ];
   // With a single specialist, "no preference" means the same person, so it is not shown.
   const visible = people.length === 1 ? options.slice(0, 1) : options;
@@ -55,15 +51,21 @@ export function SpecialistPicker({
           >
             <span
               className={clsx(
-                "grid size-11 place-items-center rounded-full text-sm font-bold",
+                "relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-full text-sm font-bold",
                 checked ? "bg-accent text-accent-ink" : "bg-surface-2 text-ink-soft",
               )}
             >
-              {option.id === null ? <Sparkles className="size-4" /> : initials(option.name)}
+              {option.id === null ? (
+                <Sparkles className="size-4" />
+              ) : option.photo ? (
+                <Image src={option.photo} alt="" fill sizes="44px" className="object-cover object-top" />
+              ) : (
+                initials(option.name)
+              )}
             </span>
             <span>
               <span className="block text-sm font-semibold text-ink">{option.name}</span>
-              <span className="text-xs text-ink-soft">{option.detail}</span>
+              {option.detail && <span className="text-xs text-ink-soft">{option.detail}</span>}
             </span>
           </motion.button>
         );
@@ -81,7 +83,7 @@ export function ParallelChoice({ state, dispatch }: { state: BookingState; dispa
           <Layers className="size-5" />
         </span>
         <div className="flex-1">
-          <h3 className="font-semibold text-ink">Как да протекат услугите?</h3>
+          <h2 className="font-semibold text-ink">Как да протекат услугите?</h2>
           <p className="mt-1 text-sm text-ink-soft">
             Едновременно означава, че няколко специалисти работят по вас по едно и също време – например маникюр, докато
             боядисваме корените.

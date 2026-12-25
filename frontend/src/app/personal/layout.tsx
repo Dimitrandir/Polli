@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#17a2b0" };
+export const viewport: Viewport = { themeColor: "#0d7a86" };
 
 /** The salon team's side: light theme only and Studio24's teal, which the team is used to. */
 export default function StaffLayout({ children }: Readonly<{ children: React.ReactNode }>) {

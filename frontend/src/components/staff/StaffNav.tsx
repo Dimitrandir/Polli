@@ -160,7 +160,8 @@ export function StaffPage({
           </div>
         )}
       </header>
-      {children}
+      {/* On a computer the lists stay narrow, so a name and its buttons are close to each other. */}
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col">{children}</main>
     </div>
   );
 }

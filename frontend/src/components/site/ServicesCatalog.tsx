@@ -64,7 +64,6 @@ export function ServicesCatalog({ categories }: { categories: Category[] }) {
                             src={groupPhoto(group.name)!}
                             alt=""
                             fill
-                            unoptimized
                             sizes="80px"
                             className="object-cover"
                           />

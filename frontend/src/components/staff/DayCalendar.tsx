@@ -32,6 +32,7 @@ import {
   type Block,
 } from "@/lib/calendar";
 import { addDays, startOfWeek, todayKey, weekdayParts } from "@/lib/format";
+import { initials } from "@/lib/initials";
 import {
   staffApi,
   type DaySchedule,
@@ -78,16 +79,6 @@ function store(key: string, value: unknown) {
 
 function isWide() {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(WIDE).matches;
-}
-
-/** "Павлинка Ботева" → "ПБ", like the round avatars in Studio24's top bar. */
-export function initials(name: string) {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  return words
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
 }
 
 export type CalendarView = "day" | "week";
@@ -412,7 +403,8 @@ export function DayCalendar({
           />
         </aside>
       )}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <main className="flex min-w-0 flex-1 flex-col">
+        <h1 className="sr-only">Календар</h1>
         {/* Top bar: date, previous / today / next, the team, menu – like Studio24. */}
         <header className="relative z-30 flex h-14 shrink-0 items-center gap-1 bg-[var(--staff)] px-3 text-white shadow">
           {!sideOpen && (
@@ -433,7 +425,7 @@ export function DayCalendar({
             <span className="flex items-center gap-1 text-lg font-bold whitespace-nowrap">
               {title} <ChevronDown size={16} />
             </span>
-            <span className="text-sm opacity-90">{subtitle}</span>
+            <span className="text-sm">{subtitle}</span>
           </button>
           {monthOpen && (
             <MonthPicker value={date} version={blocksVersion} onPick={pickDate} onClose={() => setMonthOpen(false)} />
@@ -624,7 +616,7 @@ export function DayCalendar({
             />
           )}
         </div>
-      </div>
+      </main>
 
       <button
         aria-label="Нов час"

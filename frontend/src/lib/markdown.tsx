@@ -37,8 +37,9 @@ export function localHref(href: string): string | null {
   return slug.includes("/") ? url.href : `/statii/${encodeURIComponent(slug)}`;
 }
 
+// Italic text may hold bold parts: *Публикувана в [**iNews.bg**](https://…).*
 const INLINE =
-  /\*\*(.+?)\*\*|\*([^*\s](?:[^*]*?[^*\s])?)\*|\[([^\]]+)\]\(([^)\s]+)\)|<((?:https?:\/\/|mailto:)[^>\s]+)>/g;
+  /\*\*(.+?)\*\*|\*(?![*\s])((?:\*\*[^*]+\*\*|[^*])*(?:\*\*|[^*\s]))\*|\[([^\]]+)\]\(([^)\s]+)\)|<((?:https?:\/\/|mailto:)[^>\s]+)>/g;
 
 export function renderInline(text: string, keyPrefix = "i"): ReactNode[] {
   const nodes: ReactNode[] = [];

@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 /** Bottom sheet on phones, centred dialog on larger screens. */
 export function Sheet({
@@ -9,21 +9,26 @@ export function Sheet({
   onClose,
   children,
   footer,
+  unsaved = false,
 }: {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  /** Something is typed or chosen: a tap outside, X or Esc asks before throwing it away. */
+  unsaved?: boolean;
 }) {
+  const [asking, setAsking] = useState(false);
+  const close = useCallback(() => (unsaved ? setAsking(true) : onClose()), [unsaved, onClose]);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [close]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
-      <button aria-label="Затвори" className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <button aria-label="Затвори" className="absolute inset-0 bg-black/40" onClick={close} />
       <div
         role="dialog"
         aria-modal="true"
@@ -32,12 +37,34 @@ export function Sheet({
       >
         <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
           <h2 className="text-lg font-semibold text-neutral-900">{title}</h2>
-          <button aria-label="Затвори" onClick={onClose} className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100">
+          <button aria-label="Затвори" onClick={close} className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100">
             <X size={20} />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-4 py-4">{children}</div>
-        {footer && <div className="border-t border-neutral-200 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
+        {asking && (
+          <div role="alertdialog" aria-label="Незапазени данни" className="border-t border-amber-300 bg-amber-50 px-4 py-3">
+            <p className="text-sm font-semibold text-amber-950">Въведеното не е запазено. Да затворя ли?</p>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-sm font-semibold">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setAsking(false)}
+                className="rounded-xl bg-neutral-800 px-3 py-3 text-white"
+              >
+                Продължи писането
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-red-300 bg-white px-3 py-3 text-red-700"
+              >
+                Затвори без запис
+              </button>
+            </div>
+          </div>
+        )}
+        {footer && !asking && <div className="border-t border-neutral-200 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
     </div>
   );

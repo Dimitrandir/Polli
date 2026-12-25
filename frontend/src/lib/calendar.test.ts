@@ -9,6 +9,7 @@ import {
   salonDateTime,
   nextStart,
   snapMinutes,
+  PALETTE,
   specialistColor,
   visibleHours,
   weekTitle,
@@ -80,6 +81,11 @@ describe("calendar", () => {
   it("uses the admin colour or falls back to the palette", () => {
     expect(specialistColor("#123456", 0)).toBe("#123456");
     expect(specialistColor("", 1)).toBe("#1565c0");
+    // Too light for white text: darkened, and stays the same when darkened again.
+    const green = specialistColor("#7cb342", 0);
+    expect(green).not.toBe("#7cb342");
+    expect(specialistColor(green, 0)).toBe(green);
+    expect(green).toBe(PALETTE[0]);
   });
 
   it("always shows 07–20 and stretches only for what falls outside", () => {

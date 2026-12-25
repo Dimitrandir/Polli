@@ -53,6 +53,15 @@ export function SettingsPage() {
   }, [router]);
 
   const readOnly = !user?.is_admin;
+  // "Запази" shows only while something is changed and not saved yet.
+  const changed =
+    saved !== null &&
+    (rules.max_days_ahead !== saved.max_days_ahead ||
+      rules.min_notice_minutes !== saved.min_notice_minutes ||
+      rules.cancellation_hours !== saved.cancellation_hours ||
+      hidePhones !== saved.hide_client_phones ||
+      blockMessage !== saved.online_block_message ||
+      JSON.stringify(hours) !== JSON.stringify(saved.opening_hours));
 
   async function save() {
     setBusy(true);
@@ -170,20 +179,23 @@ export function SettingsPage() {
             <HoursEditor value={hours} onChange={setHours} disabled={readOnly} defaultDay={{ start: "10:00", end: "19:00" }} />
           </SettingsSection>
 
-          {notice && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{notice}</p>}
+          {notice && !changed && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{notice}</p>}
           {error && (
             <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
               {error}
             </p>
           )}
-          {!readOnly && (
-            <button
-              onClick={save}
-              disabled={busy}
-              className="w-full rounded-xl bg-[var(--staff)] py-3 font-semibold text-white disabled:opacity-60"
-            >
-              Запази
-            </button>
+          {!readOnly && changed && (
+            <div className="sticky bottom-0 -mx-4 border-t border-neutral-200 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <p className="mb-2 text-sm text-neutral-600">Има промени, които не са запазени.</p>
+              <button
+                onClick={save}
+                disabled={busy}
+                className="w-full rounded-xl bg-[var(--staff)] py-3 font-semibold text-white disabled:opacity-60"
+              >
+                Запази
+              </button>
+            </div>
           )}
         </div>
       )}

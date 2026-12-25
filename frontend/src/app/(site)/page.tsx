@@ -117,7 +117,6 @@ export default async function Home() {
             src={POLI_PORTRAIT.src}
             alt={POLI_PORTRAIT.alt}
             fill
-            unoptimized
             sizes="(min-width: 768px) 40vw, 100vw"
             className="object-cover object-top"
           />
@@ -171,7 +170,6 @@ export default async function Home() {
                 src={photo.src}
                 alt={photo.alt}
                 fill
-                unoptimized
                 sizes={i === 0 ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 25vw, 50vw"}
                 className="object-cover"
               />

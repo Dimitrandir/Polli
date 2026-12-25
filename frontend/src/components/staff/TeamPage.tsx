@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api";
-import { PALETTE, specialistColor } from "@/lib/calendar";
+import { PALETTE, readableColor, specialistColor } from "@/lib/calendar";
 import { mediaPath } from "@/lib/site";
 import { staffApi, type Hours, type TeamMember, type TeamMemberChanges } from "@/lib/staff-api";
 
@@ -283,7 +283,7 @@ export function ProfileTab({ member, busy, run }: { member: TeamMember; busy: bo
         </span>
         <div className="flex flex-wrap items-center gap-2">
           {PALETTE.map((c) => {
-            const picked = form.color.toLowerCase() === c;
+            const picked = readableColor(form.color.toLowerCase()) === c;
             return (
               <button
                 key={c}
@@ -306,9 +306,9 @@ export function ProfileTab({ member, busy, run }: { member: TeamMember; busy: bo
             type="color"
             aria-label="Друг цвят"
             disabled={disabled}
-            value={form.color || "#17a2b0"}
+            value={form.color || "#0d7a86"}
             onChange={(e) => setForm({ ...form, color: e.target.value })}
-            onBlur={(e) => e.target.value !== (form.color || "#17a2b0") && setForm({ ...form, color: e.target.value })}
+            onBlur={(e) => e.target.value !== (form.color || "#0d7a86") && setForm({ ...form, color: e.target.value })}
             className="h-10 w-14 rounded border border-neutral-300"
           />
           {form.color && !disabled && (

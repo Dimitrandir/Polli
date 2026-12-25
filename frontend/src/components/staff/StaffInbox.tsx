@@ -61,53 +61,55 @@ export function StaffInbox() {
         <h1 className="text-lg font-bold">Съобщения</h1>
       </header>
 
-      <PushToggle variant="staff" />
-      {error && <p className="bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
+        <PushToggle variant="staff" />
+        {error && <p className="bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
 
-      {inbox === null ? (
-        <div className="m-4 h-40 animate-pulse rounded-xl bg-neutral-100" />
-      ) : inbox.conversations.length === 0 ? (
-        <p className="flex flex-col items-center gap-2 px-6 py-16 text-center text-neutral-500">
-          <MessageCircle size={32} />
-          Още няма съобщения от клиенти. Клиентите пишат от профила си на сайта.
-        </p>
-      ) : (
-        <ul className="divide-y divide-neutral-100">
-          {inbox.conversations.map((c) => (
-            <li key={c.client.id}>
-              <button onClick={() => setOpen(c.client.id)} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-neutral-50">
-                <span className="min-w-0 flex-1">
-                  <span className={clsx("block truncate", c.unread > 0 && "font-bold")}>
-                    {c.client.name}
-                    {c.client.nickname && <span className="font-normal text-neutral-500"> „{c.client.nickname}“</span>}
+        {inbox === null ? (
+          <div className="m-4 h-40 animate-pulse rounded-xl bg-neutral-100" />
+        ) : inbox.conversations.length === 0 ? (
+          <p className="flex flex-col items-center gap-2 px-6 py-16 text-center text-neutral-500">
+            <MessageCircle size={32} />
+            Още няма съобщения от клиенти. Клиентите пишат от профила си на сайта.
+          </p>
+        ) : (
+          <ul className="divide-y divide-neutral-100">
+            {inbox.conversations.map((c) => (
+              <li key={c.client.id}>
+                <button onClick={() => setOpen(c.client.id)} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-neutral-50">
+                  <span className="min-w-0 flex-1">
+                    <span className={clsx("block truncate", c.unread > 0 && "font-bold")}>
+                      {c.client.name}
+                      {c.client.nickname && <span className="font-normal text-neutral-500"> „{c.client.nickname}“</span>}
+                    </span>
+                    <span className="block truncate text-sm text-neutral-500">
+                      {c.last_message.from_client ? "" : "Вие: "}
+                      {c.last_message.text}
+                    </span>
                   </span>
-                  <span className="block truncate text-sm text-neutral-500">
-                    {c.last_message.from_client ? "" : "Вие: "}
-                    {c.last_message.text}
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="text-xs text-neutral-500">{when(c.last_message.created_at)}</span>
+                    {c.unread > 0 && (
+                      <span className="rounded-full bg-[var(--staff)] px-2 text-xs font-semibold text-white">{c.unread}</span>
+                    )}
                   </span>
-                </span>
-                <span className="flex shrink-0 flex-col items-end gap-1">
-                  <span className="text-xs text-neutral-500">{when(c.last_message.created_at)}</span>
-                  {c.unread > 0 && (
-                    <span className="rounded-full bg-[var(--staff)] px-2 text-xs font-semibold text-white">{c.unread}</span>
-                  )}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {open !== null && (
-        <ClientSheet
-          clientId={open}
-          initialTab="messages"
-          onClose={() => {
-            setOpen(null);
-            void load();
-          }}
-        />
-      )}
+        {open !== null && (
+          <ClientSheet
+            clientId={open}
+            initialTab="messages"
+            onClose={() => {
+              setOpen(null);
+              void load();
+            }}
+          />
+        )}
+      </main>
     </div>
   );
 }
