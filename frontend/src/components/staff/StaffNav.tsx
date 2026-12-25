@@ -88,6 +88,25 @@ export function MenuItem({
   );
 }
 
+/**
+ * An invisible layer under an open menu: a tap beside the menu only closes it, so the calendar
+ * behind it doesn't also open a new visit. It closes on click, which comes after the whole touch,
+ * so the tap can't fall through to what is underneath once the layer is gone.
+ */
+export function MenuBackdrop({ onClose }: { onClose: () => void }) {
+  return (
+    <div
+      aria-hidden
+      className="fixed inset-0 cursor-default"
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
+      onContextMenu={(e) => e.preventDefault()}
+    />
+  );
+}
+
 export type Section = "calendar" | "clients" | "messages" | "team" | "services" | "settings";
 
 /** The links to every part of the team's side; shared by the calendar menu and the other pages. */
@@ -143,7 +162,9 @@ export function StaffPage({
   const unread = useUnread();
   return (
     <div className="flex min-h-dvh flex-col bg-white text-neutral-900">
-      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 bg-[var(--staff)] px-3 text-white shadow">
+      <header
+        className={`sticky top-0 ${menuOpen ? "z-50" : "z-30"} flex h-14 shrink-0 items-center gap-2 bg-[var(--staff)] px-3 text-white shadow`}
+      >
         <h1 className="flex-1 truncate text-lg font-bold">{title}</h1>
         {action}
         <button aria-label="Меню" onClick={() => setMenuOpen((o) => !o)} className="relative p-2">
@@ -154,6 +175,7 @@ export function StaffPage({
             </span>
           )}
         </button>
+        {menuOpen && <MenuBackdrop onClose={() => setMenuOpen(false)} />}
         {menuOpen && (
           <div className="absolute top-full right-2 mt-1 w-60 overflow-hidden rounded-xl bg-white text-neutral-800 shadow-xl">
             <SectionLinks current={section} unread={unread} />
