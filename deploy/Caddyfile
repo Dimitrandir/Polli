@@ -1,0 +1,12 @@
+# Used by docker-compose.vps.yml. The addresses come from SITE_DOMAIN and REDIRECT_DOMAIN in .env.
+# Caddy gets and renews the HTTPS certificate by itself and sends http to https.
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy frontend:3000
+}
+
+# A second address that only leads to the first one, e.g. www.
+{$REDIRECT_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
