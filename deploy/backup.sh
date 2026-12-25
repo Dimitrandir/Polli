@@ -2,9 +2,15 @@
 # Runs in the `backup` container of docker-compose.vps.yml.
 #   loop   every night at 03:00
 #   now    one backup straight away: docker compose exec backup bash /backup.sh now
-# Old backups are kept: nothing here deletes files.
+# After a good backup, its own files older than KEEP_DAYS days are removed from /backups.
 set -euo pipefail
 umask 077 # the files hold clients' personal data
+
+KEEP_DAYS=${KEEP_DAYS:-14}
+if ! [[ $KEEP_DAYS =~ ^[1-9][0-9]*$ ]]; then
+  echo "KEEP_DAYS must be a whole number of days, 1 or more" >&2
+  exit 2
+fi
 
 backup() {
   local stamp db media
@@ -19,6 +25,11 @@ backup() {
   mv "$db.part" "$db" || return 1
   mv "$media.part" "$media" || return 1
   echo "$(date '+%F %T') OK $db"
+
+  # Reached only after a good backup: when backups fail, the old copies stay.
+  find /backups -maxdepth 1 -type f \
+    \( -name 'db-*.dump' -o -name 'media-*.tar.gz' -o -name 'db-*.dump.part' -o -name 'media-*.tar.gz.part' \) \
+    -mtime "+$KEEP_DAYS" -print -delete
 }
 
 case "${1:-}" in
